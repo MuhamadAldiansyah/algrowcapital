@@ -126,7 +126,12 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label text-emerald-500 small fw-bold">JUMLAH PENARIKAN (RP)</label>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label text-emerald-500 small fw-bold mb-0">JUMLAH PENARIKAN (RP)</label>
+                            <button type="button" id="btnWithdrawAllIdx" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold" style="font-size: 0.75rem;">
+                                <i class="fa-solid fa-coins me-1"></i> TARIK SEMUA
+                            </button>
+                        </div>
                         <div class="input-group">
                             <span class="input-group-text bg-black bg-opacity-40 border-emerald-900 text-emerald-500">Rp</span>
                             <input type="text" id="withdrawAmountMaskIdx" class="form-control" placeholder="0" inputmode="numeric" required>
@@ -204,17 +209,26 @@
 
         $('.btn-withdraw').on('click', function() {
             const name = $(this).data('name');
-            const balance = parseFloat($(this).data('balance'));
+            const balance = Math.floor(parseFloat($(this).data('balance')) || 0);
             const url = $(this).data('url');
 
             $('#withdrawForm').attr('action', url);
             $('#withdrawForm').data('max-balance', balance);
             $('#investorName').text(name);
             $('#availableBalanceLabel').text('Rp ' + balance.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."));
+            $('#btnWithdrawAllIdx').prop('disabled', balance <= 0);
             
             // Reset modal input state when opened
             $('#withdrawAmountMaskIdx').val('');
             $('#withdrawAmountIdx').val('');
+        });
+
+        $('#btnWithdrawAllIdx').on('click', function() {
+            const maxBalance = Math.floor(parseFloat($('#withdrawForm').data('max-balance')) || 0);
+            if (maxBalance <= 0) return;
+
+            $('#withdrawAmountIdx').val(maxBalance);
+            $('#withdrawAmountMaskIdx').val(maxBalance.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."));
         });
 
         $('#withdrawForm').on('submit', function(e) {
