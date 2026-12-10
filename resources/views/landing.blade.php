@@ -1,743 +1,512 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="id" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
-    <meta name="theme-color" content="#021a14">
-    <title>Algrow Capital - Investasi Saham Tanpa Modal</title>
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        base: '#021a14',
-                        surface: '#042f22',
-                        surfaceHighlight: '#064a38',
-                        accent: '#34d399',
-                        accentDim: '#065f46',
-                    },
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                    },
-                    animation: {
-                        'float': 'float 6s ease-in-out infinite',
-                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                    },
-                    keyframes: {
-                        float: {
-                            '0%, 100%': { transform: 'translateY(0)' },
-                            '50%': { transform: 'translateY(-20px)' },
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        /* Base Setup - Fallback styles for safety */
-        html, body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #021a14;
-            color: #ffffff;
-            overflow-x: hidden;
-            margin: 0;
-            padding: 0;
-        }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#021a14">
+<title>Algrow Capital — Investasi Saham Tanpa Modal</title>
+<meta name="claude:search" content="Landing page fintech kemitraan investasi saham dengan hero 3D: grafik batang tiga dimensi yang tumbuh di atas lantai grid dan bergerak mengikuti kursor. Berisi cara kerja empat langkah, keuntungan, platform sekuritas didukung, dan tentang perusahaan. Ada dua tab: Untuk Mitra dan Untuk Asset Manager, dengan fitur SaaS multi-tenant, bulk placement, profit sharing otomatis, dan wallet investor. Tema hijau gelap dengan aksen hijau toska.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#021a14;--panel:#06261d;--line:#123d31;--text:#eaf5f0;--mute:#8db3a4;--acc:#2fd3a0;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f1f7f4;--panel:#fff;--line:#d3e5dc;--text:#06261d;--mute:#4d6d60;--acc:#0e9e72;color-scheme:light}}
+:root[data-theme="dark"]{--bg:#021a14;--panel:#06261d;--line:#123d31;--text:#eaf5f0;--mute:#8db3a4;--acc:#2fd3a0}
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.6;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 6vw;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:1.15rem;letter-spacing:-.02em}
+.btn{display:inline-block;background:var(--acc);color:#02261b;font-weight:800;padding:12px 22px;border-radius:12px;text-decoration:none;border:0;transition:transform .2s ease,opacity .2s ease}
+.btn:hover{transform:translateY(-1px);opacity:.95}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);margin-right:8px}
+.btn:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.hero{position:relative;min-height:92vh;display:grid;place-items:center;text-align:center;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hero-in{position:relative;z-index:1;padding:40px 6vw;max-width:820px;pointer-events:none}
+.hero-in a,.hero-in button{pointer-events:auto}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 14px;font-size:.8rem;color:var(--mute);background:var(--panel)}
+h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.05;letter-spacing:-.035em;margin:18px 0}
+h1 span{color:var(--acc)}
+.hero p{color:var(--mute);max-width:52ch;margin:0 auto 28px}
+.stat{position:absolute;bottom:6vh;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 28px;text-align:center;z-index:1}
+.stat b{font-size:1.8rem;color:var(--acc)}.stat small{display:block;color:var(--mute)}
+section{position:relative;z-index:1;padding:90px 6vw;max-width:1180px;margin:0 auto}
+.two{perspective:900px}
+h2{font-size:clamp(1.6rem,3.2vw,2.3rem);letter-spacing:-.025em;line-height:1.15;margin-bottom:12px}
+.center{text-align:center}.center>p{color:var(--mute);max-width:56ch;margin:0 auto}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:44px;perspective:900px}
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px 22px 24px;text-align:left;transform-style:preserve-3d}
+main section{perspective:1100px}
+.rv{transform:translateY(calc((1 - var(--p,1))*90px)) translateZ(calc((1 - var(--p,1))*-260px)) rotateX(calc((1 - var(--p,1))*40deg + var(--rx,0deg))) rotateY(var(--ry,0deg));opacity:var(--p,1);will-change:transform,opacity}
+.card .n{position:absolute;top:-14px;left:-10px;width:32px;height:32px;border-radius:50%;background:var(--acc);color:#02261b;display:grid;place-items:center;font-weight:800}
+.card h3{font-size:1.05rem;margin-bottom:6px}.card p{color:var(--mute);font-size:.9rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center}
+.two ul{list-style:none;padding:0;margin-top:20px}
+.two li{padding:10px 0 10px 30px;position:relative}.two li::before{content:"✓";position:absolute;left:0;color:var(--acc);font-weight:800}
+.two li small{display:block;color:var(--mute)}
+.plat{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.plat div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:26px;text-align:center;font-weight:800}
+.about{max-width:760px}.about p{color:var(--mute);margin-bottom:16px}.about p b{color:var(--text)}
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:12px;padding:18px 20px;margin:24px 0}
+footer{position:relative;z-index:1;background:var(--bg);border-top:1px solid var(--line);padding:56px 6vw 28px;color:var(--mute);font-size:.88rem}
+.fgrid{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr;gap:32px}
+.fgrid b{display:block;color:var(--text);margin-bottom:10px}
+.fgrid a{display:block;color:var(--mute);text-decoration:none;padding:3px 0}.fgrid a:hover,.fgrid a:focus-visible{color:var(--acc)}
+.fgrid p{max-width:38ch}
+.fbot{max-width:1180px;margin:36px auto 0;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.ok::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px}
+@media (max-width:640px){.fgrid{grid-template-columns:1fr 1fr}.fgrid>div:first-child{grid-column:1/-1}}
+.tabs a{color:var(--mute);text-decoration:none;margin:0 10px;padding-bottom:4px;font-size:.92rem}.tabs a.on{color:var(--acc);border-bottom:2px solid var(--acc)}
+button.btn{font:inherit;font-weight:800;cursor:pointer}
+.stats{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 40px;width:max-content;max-width:92vw}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:40px;perspective:900px}
+.feat .card{padding:28px}
+.cta{padding:110px 6vw}
+@media (max-width:860px){.feat{grid-template-columns:1fr}.tabs a{margin:0 5px;font-size:.82rem}.steps{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.btn.ghost{display:none}}
+@media (max-width:520px){.steps{grid-template-columns:1fr}}
 
-        /* Background Grid */
-        .grid-bg {
-            background-image:
-                linear-gradient(rgba(52,211,153,.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(52,211,153,.03) 1px, transparent 1px);
-            background-size: 48px 48px;
-            min-height: 100vh;
-        }
+/* ── Algrow AI Chatbot Floating Widget (Scoped CSS) ── */
+#algrowChatWidget{position:fixed;bottom:20px;right:20px;z-index:50;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+#algrowChatWidget .hidden{display:none!important}
+#chatbotToggleBtn{position:relative;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:9999px;border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#10b981,#0d9488);box-shadow:0 8px 25px rgba(16,185,129,.4);transition:transform .2s ease,box-shadow .2s ease}
+#chatbotToggleBtn:hover{transform:scale(1.08);box-shadow:0 12px 35px rgba(16,185,129,.6)}
+#chatbotToggleBtn:active{transform:scale(.95)}
+#chatbotToggleBtn svg{width:28px;height:28px}
+.chat-ping-wrap{position:absolute;top:4px;right:4px;display:flex;width:12px;height:12px}
+.chat-ping-ring{position:absolute;inset:0;border-radius:9999px;background:#fff;opacity:.75;animation:chatPing 1.4s cubic-bezier(0,0,.2,1) infinite}
+.chat-ping-dot{position:relative;width:12px;height:12px;border-radius:9999px;background:#a7f3d0}
+@keyframes chatPing{75%,100%{transform:scale(2);opacity:0}}
 
-        /* Chatbot Input & Text Explicit Contrast Overrides */
-        #chatInput, #chatInput:focus, #chatInput:active {
-            color: #ffffff !important;
-            -webkit-text-fill-color: #ffffff !important;
-            caret-color: #34d399 !important;
-        }
-        #chatInput::placeholder {
-            color: #94a3b8 !important;
-            -webkit-text-fill-color: #94a3b8 !important;
-        }
+#chatbotWindow{position:fixed;left:8px;right:8px;bottom:12px;top:64px;background:rgba(2,26,20,.98);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(16,185,129,.3);border-radius:24px;box-shadow:0 25px 80px rgba(0,0,0,.85);display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:640px){#chatbotWindow{left:auto;top:auto;right:24px;bottom:86px;width:560px;height:680px;max-height:85vh;border-radius:28px}}
+.chat-hdr{padding:16px 22px;background:linear-gradient(90deg,#042f22,#064a38);border-bottom:1px solid rgba(16,185,129,.25);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.chat-hdr-left{display:flex;align-items:center;gap:12px}
+.chat-avatar-lg{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,#34d399,#0d9488);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.1rem;flex-shrink:0}
+.chat-title-row{display:flex;align-items:center;gap:8px}
+.chat-title-row h3{font-size:1rem;font-weight:700;color:#fff;margin:0}
+.chat-badge{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;background:rgba(16,185,129,.2);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.chat-sub{font-size:12px;color:rgba(167,243,208,.85);margin:2px 0 0}
+.chat-close{background:transparent;border:0;color:#94a3b8;padding:8px;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.chat-close:hover{color:#fff;background:rgba(255,255,255,.1)}
+.chat-close svg{width:22px;height:22px}
 
-        /* Glowing Blobs */
-        .blob {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(80px);
-            z-index: 0;
-            pointer-events: none;
-            opacity: 0.6;
-        }
+.chat-banner{padding:10px 20px;background:rgba(2,44,34,.8);border-bottom:1px solid rgba(16,185,129,.15);font-size:12px;color:rgba(110,231,183,.9);display:flex;align-items:center;gap:8px}
+.chat-banner svg{width:16px;height:16px;color:#34d399;flex-shrink:0}
 
-        /* Glassmorphism Utilities */
-        .glass-nav {
-            background: rgba(2, 26, 20, 0.8);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        }
+#chatMessages{flex:1;padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:16px;font-size:15px;line-height:1.6;color:#fff;scroll-behavior:smooth}
+.chat-row{display:flex;align-items:flex-start;gap:10px}
+.chat-row.user{justify-content:flex-end}
+.chat-row.bot{justify-content:flex-start}
+.chat-ai-dot{width:32px;height:32px;border-radius:9999px;background:rgba(16,185,129,.3);border:1px solid rgba(52,211,153,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800;flex-shrink:0;margin-top:4px}
+.chat-bubble-user{background:linear-gradient(90deg,#059669,#0d9488);color:#fff;border-radius:16px 16px 4px 16px;padding:12px 18px;max-width:88%;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.25);word-break:break-word}
+.chat-bubble-bot{background:rgba(4,47,34,.95);border:1px solid rgba(16,185,129,.25);color:#fff;border-radius:16px 16px 16px 4px;padding:14px 18px;max-width:90%;box-shadow:0 4px 12px rgba(0,0,0,.25);word-break:break-word}
+.chat-bubble-bot a.chat-link{color:#6ee7b7;text-decoration:underline;font-weight:600}
+.chat-bubble-bot a.chat-wa-btn{display:inline-flex;align-items:center;gap:6px;background:#25D366;color:#fff;font-weight:700;padding:6px 12px;border-radius:10px;font-size:13px;text-decoration:none;margin:4px 0;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.chat-bubble-bot a.chat-wa-btn:hover{background:#20ba59}
+.chat-bubble-bot code{background:rgba(0,0,0,.55);padding:2px 6px;border-radius:6px;color:#6ee7b7;font-family:monospace;font-size:13px}
 
-        .glass-card {
-            background: rgba(4, 47, 34, 0.3);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(52, 211, 153, 0.1);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-            transition: all 0.3s ease;
-        }
-        
-        .glass-card:hover {
-            border-color: rgba(52, 211, 153, 0.3);
-            transform: translateY(-5px);
-            box-shadow: 0 20px 40px -5px rgba(52, 211, 153, 0.1);
-        }
+#quickQuestionsContainer{display:flex;flex-direction:column;gap:8px;padding-left:42px}
+.chat-chip{text-align:left;font-family:inherit;font-size:14px;font-weight:500;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#a7f3d0;padding:10px 14px;border-radius:12px;cursor:pointer;transition:all .15s ease}
+.chat-chip:hover{background:rgba(16,185,129,.2);border-color:#34d399}
 
-        /* Buttons */
-        .btn-shimmer {
-            position: relative;
-            overflow: hidden;
-            z-index: 1;
-        }
-        .btn-shimmer::before {
-            content: '';
-            position: absolute;
-            top: 0; left: -100%;
-            width: 60%; height: 100%;
-            background: linear-gradient(
-                105deg,
-                transparent 20%,
-                rgba(255,255,255,.15) 50%,
-                transparent 80%
-            );
-            animation: shimmer 3s ease-in-out infinite;
-            z-index: -1;
-        }
-        @keyframes shimmer {
-            0%,100% { left: -100%; }
-            50% { left: 150%; }
-        }
+#chatTypingIndicator{padding:8px 22px;display:flex;align-items:center;gap:10px;font-size:13px;color:#fff}
+.chat-dots{display:flex;gap:5px}
+.chat-dots span{width:8px;height:8px;border-radius:9999px;background:#34d399;animation:chatBounce 1s infinite}
+.chat-dots span:nth-child(2){animation-delay:.15s}
+.chat-dots span:nth-child(3){animation-delay:.3s}
+@keyframes chatBounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
 
-        .text-gradient {
-            background: linear-gradient(135deg, #34d399 0%, #2dd4bf 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        /* Scroll Animation Classes */
-        .reveal {
-            opacity: 0;
-            transform: translateY(30px);
-            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
-        }
-        .reveal.active {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    </style>
+.chat-input-bar{padding:14px 16px;background:#032319;border-top:1px solid rgba(16,185,129,.25)}
+#chatbotForm{display:flex;align-items:center;gap:10px}
+#chatInput{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(16,185,129,.4);border-radius:14px;padding:12px 16px;font-size:15px;font-family:inherit;color:#fff!important;-webkit-text-fill-color:#fff!important;caret-color:#34d399!important;font-weight:500;outline:none}
+#chatInput::placeholder{color:#94a3b8!important;-webkit-text-fill-color:#94a3b8!important}
+#chatInput:focus{border-color:#34d399;box-shadow:0 0 0 2px rgba(52,211,153,.35)}
+#chatSendBtn{background:linear-gradient(90deg,#10b981,#14b8a6);color:#fff;border:0;padding:12px;border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(16,185,129,.3);transition:transform .15s ease}
+#chatSendBtn:hover{transform:scale(1.05)}
+#chatSendBtn:disabled{opacity:.5;cursor:not-allowed}
+#chatSendBtn svg{width:22px;height:22px}
+.chat-foot-note{margin-top:8px;text-align:center;font-size:11px;color:rgba(148,163,184,.7)}
+</style>
 </head>
-<body class="grid-bg relative selection:bg-accent selection:text-base">
-
-    <!-- Ambient Background Effects -->
-    <div class="blob w-[600px] h-[600px] bg-emerald-600/20 -top-32 -left-32 animate-pulse-slow"></div>
-    <div class="blob w-[500px] h-[500px] bg-teal-600/10 top-[40%] -right-40 animate-float"></div>
-    <div class="blob w-[400px] h-[400px] bg-emerald-500/10 bottom-0 left-1/3 animate-pulse-slow" style="animation-delay: 1s;"></div>
-
-    <!-- Navbar -->
-    <nav class="fixed top-0 w-full z-50 glass-nav transition-all duration-300">
-        <div class="max-w-7xl mx-auto px-6 sm:px-12 lg:px-20 h-20 flex items-center justify-between relative">
-            <div class="flex items-center gap-3">
-                <a href="{{ route('landing') }}" class="text-xl font-bold tracking-tight text-white hover:text-emerald-400 transition-colors">Algrow Capital</a>
-            </div>
-
-            <!-- Role Switcher -->
-            <div class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
-                <a href="{{ route('landing') }}" class="text-emerald-400 font-semibold text-sm relative after:absolute after:bottom-[-6px] after:left-0 after:w-full after:h-0.5 after:bg-emerald-400 after:rounded-full">Untuk Mitra</a>
-                <a href="{{ route('asset-manager') }}" class="text-slate-400 hover:text-white transition-colors text-sm font-medium">Untuk Asset Manager</a>
-            </div>
-            <div class="flex items-center gap-4">
-                @auth
-                    <a href="{{ route('dashboard') }}" class="px-5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.05] text-white font-medium text-sm transition-all">
-                        Dashboard
-                    </a>
-                @else
-                    <a href="{{ route('login') }}" class="px-5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.05] text-white font-medium text-sm transition-all hidden sm:block">
-                        Sign In
-                    </a>
-                    <a href="{{ route('register') }}" class="btn-shimmer px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 hover:scale-105 transition-all">
-                        Gabung Sekarang
-                    </a>
-                @endauth
-            </div>
-        </div>
+<body>
+<header>
+    <div class="logo">Algrow Capital</div>
+    <nav class="tabs">
+        <a href="#mitra" data-tab="mitra">Untuk Mitra</a>
+        <a href="#asset-manager" data-tab="asset-manager">Untuk Asset Manager</a>
     </nav>
+    <div>
+        @auth
+            <a href="{{ route('dashboard') }}" class="btn">Dashboard</a>
+        @else
+            <a href="{{ route('login') }}" class="btn ghost">Sign In</a>
+            <a href="{{ route('register') }}" class="btn" id="cta">Gabung Sekarang</a>
+        @endauth
+    </div>
+</header>
 
-    <!-- Main Content -->
-    <main>
-        <!-- Hero Section -->
-        <section class="relative z-10 pt-32 pb-20 lg:pt-48 lg:pb-32 px-6 sm:px-12 lg:px-20 max-w-7xl mx-auto text-center">
-            
-            <!-- Mobile Role Switcher -->
-            <div class="md:hidden flex bg-white/5 p-1 rounded-xl mx-auto mb-8 max-w-[280px] border border-white/10 backdrop-blur-md">
-                <a href="{{ route('landing') }}" class="flex-1 py-2.5 text-xs font-bold rounded-lg bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">Untuk Mitra</a>
-                <a href="{{ route('asset-manager') }}" class="flex-1 py-2.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white transition-colors">Asset Manager</a>
-            </div>
+<canvas id="c" aria-hidden="true"></canvas>
 
-            <!-- Badge -->
-            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-8 border-emerald-500/20">
-                <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
-                <span class="text-sm font-medium text-emerald-200">Mitra Investasi Saham #1</span>
-            </div>
-
-            <!-- Headline - DIHAPUS reveal agar langsung muncul -->
-            <h1 class="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.1] mb-6">
-                Investasi Saham Indonesia <br class="hidden sm:block" />
-                <span class="text-gradient">Tanpa Keluar Modal</span>
-            </h1>
-
-            <!-- Subheadline - DIHAPUS reveal agar langsung muncul -->
-            <p class="text-lg sm:text-xl text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-                Platform kolaborasi investasi modern. Kami menyediakan modal, Anda menyediakan akun. Kita bagi keuntungan bersama dari setiap kenaikan saham.
-            </p>
-
-            <!-- CTA Button - DIHAPUS reveal agar langsung muncul -->
-            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center w-full">
-                <a href="{{ route('register') }}" class="btn-shimmer w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-lg shadow-xl shadow-emerald-500/25 hover:shadow-emerald-500/40 hover:-translate-y-1 transition-all flex items-center justify-center gap-2">
-                    Bergabung Sekarang
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
-                    </svg>
-                </a>
-            </div>
-            
-            <!-- Dashboard Preview Visual - Tetap ada reveal untuk efek masuk -->
-            <div class="reveal mt-16 mx-auto max-w-5xl rounded-xl bg-surface/50 border border-white/5 p-2 shadow-2xl backdrop-blur-sm">
-                <div class="bg-base/80 rounded-lg overflow-hidden h-64 sm:h-80 flex items-center justify-center border border-white/5 relative">
-                    <svg class="absolute bottom-0 left-0 w-full h-full opacity-20" viewBox="0 0 100 100" preserveAspectRatio="none">
-                        <path d="M0,100 L0,80 Q20,70 40,85 T80,60 T100,20 L100,100 Z" fill="#34d399"></path>
-                    </svg>
-                    <div class="relative z-10 text-center">
-                        <div class="text-emerald-400 font-mono text-4xl mb-2">+126.8%</div>
-                        <div class="text-slate-400 text-sm uppercase tracking-widest">Avg. Saham Return</div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Concept: How It Works -->
-        <section class="relative z-10 py-24 px-6 sm:px-12 lg:px-20 bg-base">
-            <div class="max-w-7xl mx-auto">
-                <div class="text-center mb-16 reveal">
-                    <h2 class="text-3xl sm:text-4xl font-bold mb-4">Bagaimana Cara Kerjanya?</h2>
-                    <p class="text-slate-400 max-w-2xl mx-auto">Konsep sederhana yang saling menguntungkan. Fokus pada alokasi saham dan pembagian profit yang transparan.</p>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <!-- Step 1 -->
-                    <div class="reveal glass-card p-8 rounded-3xl relative group" style="transition-delay: 0ms;">
-                        <div class="absolute -top-4 -left-4 w-12 h-12 rounded-full bg-surfaceHighlight border border-emerald-500/30 flex items-center justify-center text-accent font-bold text-xl shadow-lg z-10">1</div>
-                        <div class="mt-4 mb-4 w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                            </svg>
-                        </div>
-                        <h3 class="text-xl font-bold text-white mb-2">Mitra Siapkan Akun</h3>
-                        <p class="text-sm text-slate-400 leading-relaxed">Mitra menyediakan akun sekuritas yang sudah disepakati (Stockbit, Ajaib, dll) untuk dikelola.</p>
-                    </div>
-
-                    <!-- Step 2 -->
-                    <div class="reveal glass-card p-8 rounded-3xl relative group" style="transition-delay: 100ms;">
-                        <div class="absolute -top-4 -left-4 w-12 h-12 rounded-full bg-surfaceHighlight border border-emerald-500/30 flex items-center justify-center text-accent font-bold text-xl shadow-lg z-10">2</div>
-                        <div class="mt-4 mb-4 w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                        </div>
-                        <h3 class="text-xl font-bold text-white mb-2">Algrow Sediakan Modal</h3>
-                        <p class="text-sm text-slate-400 leading-relaxed">Modal investasi 100% berasal dari Algrow Capital. Mitra tidak perlu setor sepeserpun.</p>
-                    </div>
-
-                    <!-- Step 3 -->
-                    <div class="reveal glass-card p-8 rounded-3xl relative group" style="transition-delay: 200ms;">
-                        <div class="absolute -top-4 -left-4 w-12 h-12 rounded-full bg-surfaceHighlight border border-emerald-500/30 flex items-center justify-center text-accent font-bold text-xl shadow-lg z-10">3</div>
-                        <div class="mt-4 mb-4 w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                            </svg>
-                        </div>
-                        <h3 class="text-xl font-bold text-white mb-2">Eksekusi Saham</h3>
-                        <p class="text-sm text-slate-400 leading-relaxed">Dana digunakan untuk membeli saham baru dengan potensi keuntungan tinggi.</p>
-                    </div>
-
-                    <!-- Step 4 -->
-                    <div class="reveal glass-card p-8 rounded-3xl relative group" style="transition-delay: 300ms;">
-                        <div class="absolute -top-4 -left-4 w-12 h-12 rounded-full bg-surfaceHighlight border border-emerald-500/30 flex items-center justify-center text-accent font-bold text-xl shadow-lg z-10">4</div>
-                        <div class="mt-4 mb-4 w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                        </div>
-                        <h3 class="text-xl font-bold text-white mb-2">Bagi Hasil Profit</h3>
-                        <p class="text-sm text-slate-400 leading-relaxed">Keuntungan dibagikan sesuai kesepakatan awal. Transparan & akuntabel.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Why Section (Split Layout) -->
-        <section class="relative z-10 py-24 px-6 sm:px-12 lg:px-20 overflow-hidden">
-            <div class="max-w-7xl mx-auto">
-                <div class="flex flex-col lg:flex-row items-center gap-16">
-                    
-                    <!-- Left Content -->
-                    <div class="lg:w-1/2 reveal">
-                        <h2 class="text-3xl sm:text-4xl font-bold mb-6">Saling Menguntungkan & <span class="text-gradient">Transparan</span></h2>
-                        <p class="text-slate-400 mb-8 leading-relaxed">
-                            Konsep ini dirancang untuk memecah masalah alokasi saham yang seringkali sulit didapatkan oleh individu, sekaligus memberikan kesempatan bagi Mitra untuk mendapatkan passive income.
-                        </p>
-
-                        <ul class="space-y-6">
-                            <li class="flex items-start gap-4">
-                                <div class="mt-1 w-6 h-6 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h4 class="text-white font-semibold mb-1">Zero Risk Modal</h4>
-                                    <p class="text-sm text-slate-400">Mitra tidak mengeluarkan uang sama sekali, sehingga risiko kerugian modal ada di pihak Algrow.</p>
-                                </div>
-                            </li>
-                            <li class="flex items-start gap-4">
-                                <div class="mt-1 w-6 h-6 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h4 class="text-white font-semibold mb-1">Peluang Alokasi Lebih Besar</h4>
-                                    <p class="text-sm text-slate-400">Dengan mengelola banyak akun, probabilitas mendapatkan jatah saham (allotment) meningkat drastis.</p>
-                                </div>
-                            </li>
-                            <li class="flex items-start gap-4">
-                                <div class="mt-1 w-6 h-6 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h4 class="text-white font-semibold mb-1">Pengelolaan Terstruktur</h4>
-                                    <p class="text-sm text-slate-400">Strategi investasi telah ditentukan oleh tim ahli Algrow Capital untuk memaksimalkan potensi cuan.</p>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <!-- Right Visual -->
-                    <div class="lg:w-1/2 w-full reveal" style="transition-delay: 200ms;">
-                        <div class="glass-card rounded-3xl p-8 border border-white/10 bg-gradient-to-br from-surface to-base">
-                            <div class="flex items-center justify-between mb-8 pb-4 border-b border-white/5">
-                                <span class="text-slate-400 text-sm font-medium">Platform Didukung</span>
-                                <span class="text-emerald-400 text-xs font-bold px-2 py-1 bg-emerald-500/10 rounded">SECURE</span>
-                            </div>
-                            <div class="grid grid-cols-2 gap-4">
-                                <!-- Stockbit Visual -->
-                                <div class="bg-white/5 hover:bg-white/10 rounded-xl p-4 flex flex-col items-center justify-center gap-3 transition-colors cursor-default h-32">
-                                    <!-- Simple icon for Stockbit -->
-                                    <svg class="w-8 h-8 text-orange-400" viewBox="0 0 24 24" fill="currentColor">
-                                        <path d="M12 2L2 22h20L12 2zm0 4l6 14H6l6-14z"/>
-                                    </svg>
-                                    <span class="font-semibold text-sm">Stockbit</span>
-                                </div>
-                                <!-- Ajaib Visual -->
-                                <div class="bg-white/5 hover:bg-white/10 rounded-xl p-4 flex flex-col items-center justify-center gap-3 transition-colors cursor-default h-32">
-                                    <!-- Simple icon for Ajaib -->
-                                    <svg class="w-8 h-8 text-blue-400" viewBox="0 0 24 24" fill="currentColor">
-                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
-                                    </svg>
-                                    <span class="font-semibold text-sm">Ajaib</span>
-                                </div>
-                            </div>
-                            <div class="mt-6 p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/10">
-                                <p class="text-xs text-emerald-200 leading-relaxed text-center">
-                                    *Akun tetap dalam kendali penuh Mitra (Nama & Data Diri Mitra). Hanya dana yang dikelola bersama.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-        </section>
-
-        <!-- Detailed Explanation Section (The Text provided) -->
-        <section class="relative z-10 py-24 px-6 sm:px-12 lg:px-20 bg-surface/30">
-            <div class="max-w-4xl mx-auto reveal">
-                <div class="text-center mb-12">
-                    <h2 class="text-3xl font-bold text-white mb-4">Tentang Algrow Capital</h2>
-                    <div class="w-20 h-1 bg-accent mx-auto rounded-full"></div>
-                </div>
-
-                <div class="prose prose-invert prose-lg mx-auto text-slate-300">
-                    <p class="first-letter:text-5xl first-letter:font-bold first-letter:text-accent first-letter:float-left first-letter:mr-2">
-                        <strong class="text-white">Algrow Capital</strong> merupakan konsep kerja sama investasi yang berfokus pada saham-saham yang ada di Indonesia. Kami menghadirkan inovasi di mana Mitra tidak perlu menyediakan modal investasi, melainkan menyediakan akun sekuritas yang telah disepakati untuk dikelola.
-                    </p>
-                    
-                    <p>
-                        Modal investasi sepenuhnya berasal dari pihak Algrow Capital. Dana tersebut kemudian digunakan secara strategis untuk melakukan investasi pada saham-saham baru listing yang melalui analisis mendalam memiliki potensi keuntungan signifikan.
-                    </p>
-
-                    <div class="my-8 p-6 rounded-2xl bg-surface border border-white/5 not-prose">
-                        <h4 class="text-accent font-bold mb-2 flex items-center gap-2">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            Transparansi & Profit Sharing
-                        </h4>
-                        <p class="text-sm text-slate-400">
-                            Apabila investasi menghasilkan keuntungan, profit akan dibagikan antara Algrow Capital dan Mitra sesuai dengan perjanjian kerja sama yang telah disepakati bersama di awal.
-                        </p>
-                    </div>
-
-                    <p>
-                        Konsep ini bertujuan menciptakan hubungan kerja sama <strong>saling menguntungkan</strong>. Mitra memperoleh peluang mendapatkan penghasilan dari akun yang dimilikinya tanpa harus menyediakan modal investasi. Di sisi lain, Algrow Capital dapat meningkatkan peluang memperoleh alokasi saham Indonesia yang lebih besar melalui pengelolaan portofolio beberapa akun terverifikasi.
-                    </p>
-                    <p>
-                        Dengan pengelolaan yang terstruktur, transparansi pembagian keuntungan, serta strategi investasi yang telah ditentukan, Algrow Capital menawarkan konsep investasi yang berorientasi pada <strong>pertumbuhan dan keuntungan bersama</strong>.
-                    </p>
-                </div>
-
-                <div class="mt-12 text-center">
-                    <!-- Tombol Static -->
-                    <a href="{{ route('register') }}" class="inline-block btn-shimmer px-10 py-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold shadow-lg hover:shadow-emerald-500/40 hover:-translate-y-1 transition-all">
-                        Bergabung Sekarang
-                    </a>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- Footer -->
-    <footer class="relative z-10 border-t border-white/[0.05] bg-base pt-16 pb-8">
-        <div class="max-w-7xl mx-auto px-6 sm:px-12 lg:px-20">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
-                <div class="col-span-1 md:col-span-2">
-                    <div class="flex items-center gap-3 mb-4">
-                        <span class="text-lg font-bold text-white">Algrow Capital</span>
-                    </div>
-                    <p class="text-slate-500 text-sm max-w-sm">
-                        Mitra terpercaya investasi saham Indonesia. Kolaborasi modal dan akun untuk pertumbuhan finansial bersama.
-                    </p>
-                </div>
-                <div>
-                    <h4 class="text-white font-semibold mb-4">Perusahaan</h4>
-                    <ul class="space-y-2 text-sm text-slate-500">
-                        <li><a href="#" class="hover:text-emerald-400 transition-colors">Tentang Kami</a></li>
-                        <li><a href="#" class="hover:text-emerald-400 transition-colors">Cara Kerja</a></li>
-                        <li><a href="#" class="hover:text-emerald-400 transition-colors">Kontak</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 class="text-white font-semibold mb-4">Legal</h4>
-                    <ul class="space-y-2 text-sm text-slate-500">
-                        <li><a href="#" class="hover:text-emerald-400 transition-colors">Privacy Policy</a></li>
-                        <li><a href="#" class="hover:text-emerald-400 transition-colors">Terms of Service</a></li>
-                        <li><a href="#" class="hover:text-emerald-400 transition-colors">Pernyataan Risiko</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="border-t border-white/[0.05] pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-600">
-                <p>&copy; {{ date('Y') }} Algrow Capital. All rights reserved.</p>
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500/50"></span>
-                    <span>System Operational</span>
-                </div>
-            </div>
+<main class="view" data-view="mitra">
+    <div class="hero">
+        <div class="hero-in">
+            <span class="pill">Kemitraan investasi saham</span>
+            <h1>Investasi saham Indonesia <span>tanpa keluar modal</span></h1>
+            <p>Kami menyediakan modal, Anda menyediakan akun sekuritas. Keuntungan dari setiap kenaikan saham dibagi bersama.</p>
+            <button class="btn" type="button" onclick="document.getElementById('cara').scrollIntoView({behavior:'smooth'})">Lihat cara kerjanya</button>
         </div>
-    </footer>
+        <div class="stat"><b>+126,8%</b><small>Rata-rata return saham kelolaan</small></div>
+    </div>
 
-    <!-- Simple Script for Scroll Animations -->
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const observerOptions = {
-                root: null,
-                rootMargin: '0px',
-                threshold: 0.1
-            };
+    <section id="cara" class="center">
+        <h2>Bagaimana cara kerjanya?</h2>
+        <p>Empat langkah sederhana, dengan alokasi saham dan pembagian profit yang tercatat jelas.</p>
+        <div class="steps">
+            <div class="card"><span class="n">1</span><h3>Mitra siapkan akun</h3><p>Akun sekuritas yang disepakati (Stockbit, Ajaib, dll.) disiapkan untuk dikelola.</p></div>
+            <div class="card"><span class="n">2</span><h3>Algrow sediakan modal</h3><p>Seluruh modal berasal dari Algrow Capital. Mitra tidak menyetor sepeser pun.</p></div>
+            <div class="card"><span class="n">3</span><h3>Eksekusi saham</h3><p>Dana dibelikan saham baru yang dinilai berpotensi untung tinggi.</p></div>
+            <div class="card"><span class="n">4</span><h3>Bagi hasil profit</h3><p>Keuntungan dibagi sesuai kesepakatan di awal.</p></div>
+        </div>
+    </section>
 
-            const observer = new IntersectionObserver((entries, observer) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add('active');
-                    }
-                });
-            }, observerOptions);
+    <section class="two">
+        <div>
+            <h2>Saling menguntungkan dan transparan</h2>
+            <p style="color:var(--mute)">Mitra mendapat penghasilan pasif, kami mendapat peluang alokasi saham yang lebih besar.</p>
+            <ul>
+                <li>Tanpa risiko modal<small>Mitra tidak mengeluarkan uang, risiko kerugian modal ada di pihak kami.</small></li>
+                <li>Peluang alokasi lebih besar<small>Banyak akun berarti peluang dapat jatah saham meningkat.</small></li>
+                <li>Pengelolaan terstruktur<small>Strategi ditentukan tim analis berpengalaman.</small></li>
+            </ul>
+        </div>
+        <div class="card">
+            <h3>Platform yang didukung</h3>
+            <div class="plat"><div>Stockbit</div><div>Ajaib</div></div>
+            <p style="margin-top:16px">Akun tetap atas nama dan kendali penuh Mitra. Hanya dana yang dikelola bersama.</p>
+        </div>
+    </section>
 
-            const revealElements = document.querySelectorAll('.reveal');
-            if(revealElements.length > 0) {
-                revealElements.forEach(el => observer.observe(el));
-            }
-        });
-    </script>
+    <section class="about center" id="tentang" style="margin:0 auto">
+        <h2>Tentang Algrow Capital</h2>
+        <div style="text-align:left;margin-top:24px">
+            <p><b>Algrow Capital</b> adalah konsep kerja sama investasi yang berfokus pada saham Indonesia. Mitra cukup menyediakan akun sekuritas, modal sepenuhnya dari kami, dan dana diarahkan ke saham baru listing yang sudah dianalisis.</p>
+            <div class="note"><b>Transparansi dan bagi hasil.</b> Jika investasi untung, profit dibagi antara Algrow Capital dan Mitra sesuai perjanjian yang disepakati di awal.</div>
+            <p>Tujuannya sederhana: <b>tumbuh dan untung bersama</b>.</p>
+        </div>
+        <a href="{{ route('register') }}" class="btn" style="margin-top:12px">Bergabung sekarang</a>
+    </section>
+</main>
 
-    <!-- Algrow AI Chatbot Floating Widget -->
-    <div id="algrowChatWidget" class="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 font-sans">
-        <!-- Floating Trigger Button (CS Icon Only FAB) -->
-        <button id="chatbotToggleBtn" onclick="toggleChatbot()" type="button" aria-label="Customer Service & Panduan AI"
-                class="group relative flex items-center justify-center w-14 h-14 bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-full shadow-[0_8px_25px_rgba(16,185,129,0.4)] hover:shadow-[0_12px_35px_rgba(16,185,129,0.6)] hover:scale-110 active:scale-95 transition-all duration-200">
-            <!-- Ping dot indicator -->
-            <span class="absolute top-1 right-1 flex h-3 w-3">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-200"></span>
-            </span>
-            <!-- Customer Service (Headset) Icon -->
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 transform group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z" />
-            </svg>
-        </button>
-
-        <!-- Chat Window Popup (Extra Large & Spacious Chatroom) -->
-        <div id="chatbotWindow"
-             class="hidden fixed inset-x-2 bottom-3 top-16 sm:top-auto sm:inset-auto sm:bottom-16 sm:right-0 w-auto sm:w-[560px] md:w-[600px] h-auto sm:h-[720px] max-h-[90vh] bg-[#021a14]/98 backdrop-blur-3xl border border-emerald-500/30 rounded-3xl sm:rounded-[32px] shadow-[0_25px_80px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden transition-all duration-300 transform origin-bottom-right">
-            
-            <!-- Header -->
-            <div class="px-6 py-4 bg-gradient-to-r from-[#042f22] to-[#064a38] border-b border-emerald-500/25 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white font-black text-lg shadow-md shadow-emerald-900/50">
-                        A
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="font-bold text-white text-base tracking-wide" style="color: #ffffff !important;">Algrow AI</h3>
-                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Asisten Resmi</span>
-                        </div>
-                        <p class="text-xs text-emerald-200/80">Panduan Join, Akun Sekuritas, & IPO Tanpa Modal</p>
-                    </div>
-                </div>
-                <button onclick="toggleChatbot()" type="button" aria-label="Tutup Chat" class="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-white/10 transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <!-- Guardrail Scope Banner -->
-            <div class="px-5 py-2.5 bg-emerald-950/80 border-b border-emerald-500/15 text-xs text-emerald-300/90 flex items-center gap-2.5">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>Fokus khusus panduan buat akun, sekuritas mitra, & kemitraan IPO.</span>
-            </div>
-
-            <!-- Chat Messages Container (Large & Spacious) -->
-            <div id="chatMessages" class="flex-1 p-6 overflow-y-auto space-y-5 text-[15px] sm:text-base leading-relaxed scroll-smooth text-white" style="color-scheme: dark;">
-                <!-- Welcome Bot Message -->
-                <div class="flex items-start gap-3">
-                    <div class="w-8 h-8 rounded-full bg-emerald-500/30 border border-emerald-400/50 flex items-center justify-center text-white text-xs font-black shrink-0 mt-1 shadow-sm" style="color: #ffffff !important;">
-                        AI
-                    </div>
-                    <div class="bg-[#042f22]/95 border border-emerald-500/25 text-white rounded-2xl rounded-tl-sm px-5 py-4 max-w-[90%] shadow-md space-y-2.5" style="color: #ffffff !important;">
-                        <p class="font-semibold text-white">Halo! 👋 Mau tahu panduan cara buat akun, cara join ke Algrow Capital, atau pendaftaran sekuritas?</p>
-                        <p class="text-xs sm:text-sm text-slate-200">Pilih pertanyaan cepat di bawah atau ketik langsung pertanyaan Anda:</p>
-                    </div>
-                </div>
-
-                <!-- Quick Suggested Questions Chips -->
-                <div id="quickQuestionsContainer" class="flex flex-col gap-2 pt-1 pl-11">
-                    <button type="button" onclick="askPreset('Panduan buat akun gimana?')"
-                            class="text-left text-sm bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 hover:border-emerald-400 text-emerald-200 px-4 py-2.5 rounded-xl font-medium transition-all">
-                        🚀 Panduan buat akun gimana?
-                    </button>
-                    <button type="button" onclick="askPreset('Pakai aplikasi sekuritas apa saja?')"
-                            class="text-left text-sm bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 hover:border-emerald-400 text-emerald-200 px-4 py-2.5 rounded-xl font-medium transition-all">
-                        📱 Pakai aplikasi sekuritas apa?
-                    </button>
-                    <button type="button" onclick="askPreset('Cara daftar akun sekuritas Stockbit atau Ajaib gimana?')"
-                            class="text-left text-sm bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 hover:border-emerald-400 text-emerald-200 px-4 py-2.5 rounded-xl font-medium transition-all">
-                        📝 Cara daftar akun sekuritasnya gimana?
-                    </button>
-                    <button type="button" onclick="askPreset('Apakah butuh modal sendiri untuk daftar?')"
-                            class="text-left text-sm bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 hover:border-emerald-400 text-emerald-200 px-4 py-2.5 rounded-xl font-medium transition-all">
-                        💰 Apakah butuh modal sendiri?
-                    </button>
-                </div>
-            </div>
-
-            <!-- Typing Indicator (Hidden by default) -->
-            <div id="chatTypingIndicator" class="hidden px-6 py-2 flex items-center gap-2.5 text-xs sm:text-sm text-white pl-15">
-                <span class="flex gap-1.5">
-                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 0s;"></span>
-                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 0.15s;"></span>
-                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 0.3s;"></span>
-                </span>
-                <span class="font-medium text-white" style="color: #ffffff !important;">Algrow AI sedang mengetik...</span>
-            </div>
-
-            <!-- Input Bar -->
-            <div class="p-4 bg-[#032319] border-t border-emerald-500/25">
-                <form id="chatbotForm" onsubmit="handleChatSubmit(event)" class="flex items-center gap-2.5">
-                    <input type="text" id="chatInput" placeholder="Ketik pertanyaan seputar pendaftaran & sekuritas..." autocomplete="off"
-                           style="color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; caret-color: #34d399;"
-                           class="flex-1 bg-white/10 border border-emerald-500/40 rounded-2xl px-5 py-3 text-[15px] sm:text-base text-white font-medium placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/40 transition-all">
-                    <button type="submit" id="chatSendBtn" aria-label="Kirim Pesan"
-                            class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white p-3 rounded-2xl transition-all shadow-md shadow-emerald-500/30 hover:scale-105 active:scale-95 disabled:opacity-50">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
-                            <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
-                        </svg>
-                    </button>
-                </form>
-                <div class="mt-2 text-center text-[11px] text-slate-400/70">
-                    Algrow AI Assistant • Siap menjawab seputar kemitraan & sekuritas
-                </div>
-            </div>
+<main class="view" data-view="asset-manager" hidden>
+    <div class="hero">
+        <div class="hero-in">
+            <span class="pill">SaaS multi-tenant B2B</span>
+            <h1>Skalakan kapasitas <span>pengelolaan saham Anda</span></h1>
+            <p>Kelola puluhan hingga ratusan akun sekuritas Mitra dari satu dasbor terpusat, lengkap dengan perhitungan profit sharing dan manajemen portofolio otomatis.</p>
+            <a href="{{ route('register') }}" class="btn">Daftar sebagai Owner</a>
+        </div>
+        <div class="stat stats">
+            <div><b>150+</b><small>Akun dikelola</small></div>
+            <div><b>Rp 1,2 M</b><small>Dana kelolaan</small></div>
+            <div><b>98%</b><small>Akurasi profit</small></div>
+            <div><b>Otomatis</b><small>Rekapitulasi</small></div>
         </div>
     </div>
 
-    <!-- Chatbot Client-Side Controller Script -->
-    <script>
-        const chatHistory = [];
-        let isChatbotOpen = false;
+    <section class="center">
+        <h2>Fitur khusus Asset Manager</h2>
+        <p>Semua alat untuk menjalankan bisnis manajemen aset saham secara profesional dan akuntabel.</p>
+        <div class="feat">
+            <div class="card"><h3>Multi-tenant dan manajemen grup</h3><p>Daftarkan perusahaan Anda sebagai tenant, undang Mitra, dan kelompokkan akun mereka ke grup untuk monitoring, penugasan eksekusi, dan laporan per grup.</p></div>
+            <div class="card"><h3>Eksekusi massal (bulk placement)</h3><p>Catat placement, jatah allotment, dan hasil penjualan saham ke puluhan akun sekaligus lewat Bulk Actions.</p></div>
+            <div class="card"><h3>Profit sharing otomatis</h3><p>Pembagian keuntungan bersih untuk Owner, Investor, dan Mitra dihitung otomatis sesuai persentase yang Anda atur. Tanpa salah hitung Excel.</p></div>
+            <div class="card"><h3>Wallet dan mutasi investor</h3><p>Dompet internal mencatat deposit dan withdraw investor serapi buku tabungan bank.</p></div>
+        </div>
+    </section>
 
-        function toggleChatbot() {
-            const win = document.getElementById('chatbotWindow');
-            const btn = document.getElementById('chatbotToggleBtn');
-            isChatbotOpen = !isChatbotOpen;
-            
-            if (isChatbotOpen) {
-                win.classList.remove('hidden');
-                document.getElementById('chatInput').focus();
-            } else {
-                win.classList.add('hidden');
-            }
-        }
+    <section class="center cta">
+        <h2>Siap menjadi Asset Manager profesional?</h2>
+        <p>Daftarkan perusahaan Anda dan kelola portofolio klien dengan transparan dan efisien.</p>
+        <a href="{{ route('register') }}" class="btn" style="margin-top:24px">Daftar sebagai Owner</a>
+    </section>
+</main>
 
-        function askPreset(question) {
-            document.getElementById('chatInput').value = question;
-            handleChatSubmit(new Event('submit'));
-        }
+<footer>
+    <div class="fgrid">
+        <div>
+            <b style="font-size:1.1rem">Algrow Capital</b>
+            <p id="fdesc">Mitra terpercaya investasi saham Indonesia. Kolaborasi modal dan akun untuk tumbuh bersama.</p>
+        </div>
+        <div>
+            <b>Perusahaan</b>
+            <a href="#tentang">Tentang Kami</a>
+            <a href="#cara">Cara Kerja</a>
+            <a href="#asset-manager">Harga &amp; Paket</a>
+            <a href="https://wa.me/6287822421207?text=Halo%20Admin%20Algrow%20Capital,%20saya%20ingin%20bertanya" target="_blank" rel="noopener noreferrer">Kontak</a>
+        </div>
+        <div>
+            <b>Legal</b>
+            <a href="#privacy">Privacy Policy</a>
+            <a href="#terms">Terms of Service</a>
+            <a href="#risiko">Pernyataan Risiko</a>
+        </div>
+    </div>
+    <div class="fbot">
+        <span>&copy; {{ date('Y') }} Algrow Capital. All rights reserved.</span>
+        <span class="ok">System Operational</span>
+    </div>
+</footer>
 
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
-        }
+<!-- Algrow AI Chatbot Floating Widget -->
+<div id="algrowChatWidget">
+    <button id="chatbotToggleBtn" onclick="toggleChatbot()" type="button" aria-label="Customer Service & Panduan AI">
+        <span class="chat-ping-wrap">
+            <span class="chat-ping-ring"></span>
+            <span class="chat-ping-dot"></span>
+        </span>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z" />
+        </svg>
+    </button>
 
-        function appendMessage(sender, text) {
-            const container = document.getElementById('chatMessages');
-            const isUser = sender === 'user';
-            
-            const msgRow = document.createElement('div');
-            msgRow.className = `flex items-start gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`;
-
-            // Sanitize input to prevent DOM XSS before formatting
-            let safeText = escapeHtml(text);
-
-            // Format linebreaks, markdown bold, links & interactive WhatsApp button
-            let formattedText = safeText
-                // Parse markdown links [Label](url)
-                .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/|mailto:|tel:)[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="underline text-emerald-300 hover:text-emerald-200 font-semibold">$1</a>')
-                // Parse WhatsApp Admin numbers into an attractive clickable button
-                .replace(/(?:\*\*|\*)?(?:\+?62|0)878[- ]?2242[- ]?1207(?:\*\*|\*)?/g, '<a href="https://wa.me/6287822421207?text=Halo%20Admin%20Algrow%20Capital,%20saya%20mau%20tanya%20seputar%20kemitraan" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20ba59] text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm shadow-md transition-all hover:scale-105 active:scale-95 my-1 tracking-wide"><span>📲 Chat WA (087822421207)</span></a>')
-                .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-bold tracking-wide">$1</strong>')
-                .replace(/\*(.*?)\*/g, '<em class="text-slate-200 not-italic">$1</em>')
-                .replace(/`([^`]+)`/g, '<code class="bg-black/60 px-1.5 py-0.5 rounded text-emerald-300 font-mono text-xs sm:text-sm">$1</code>')
-                .replace(/\n/g, '<br>');
-
-            if (isUser) {
-                msgRow.innerHTML = `
-                    <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl rounded-tr-sm px-5 py-3.5 max-w-[88%] shadow-md text-[15px] sm:text-base leading-relaxed font-medium" style="color: #ffffff !important;">
-                        ${formattedText}
+    <div id="chatbotWindow" class="hidden">
+        <div class="chat-hdr">
+            <div class="chat-hdr-left">
+                <div class="chat-avatar-lg">A</div>
+                <div>
+                    <div class="chat-title-row">
+                        <h3>Algrow AI</h3>
+                        <span class="chat-badge">Asisten Resmi</span>
                     </div>
-                `;
-            } else {
-                msgRow.innerHTML = `
-                    <div class="w-8 h-8 rounded-full bg-emerald-500/30 border border-emerald-400/50 flex items-center justify-center text-white text-xs font-black shrink-0 mt-1 shadow-sm" style="color: #ffffff !important;">
-                        AI
-                    </div>
-                    <div class="bg-[#042f22]/95 border border-emerald-500/25 text-white rounded-2xl rounded-tl-sm px-5 py-4 max-w-[90%] shadow-md text-[15px] sm:text-base leading-relaxed space-y-2" style="color: #ffffff !important;">
-                        <div class="text-white font-normal leading-relaxed" style="color: #ffffff !important;">${formattedText}</div>
-                    </div>
-                `;
-            }
+                    <p class="chat-sub">Panduan Join, Akun Sekuritas, &amp; IPO Tanpa Modal</p>
+                </div>
+            </div>
+            <button onclick="toggleChatbot()" type="button" aria-label="Tutup Chat" class="chat-close">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
 
-            container.appendChild(msgRow);
-            container.scrollTop = container.scrollHeight;
+        <div class="chat-banner">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Fokus khusus panduan buat akun, sekuritas mitra, &amp; kemitraan IPO.</span>
+        </div>
+
+        <div id="chatMessages">
+            <div class="chat-row bot">
+                <div class="chat-ai-dot">AI</div>
+                <div class="chat-bubble-bot">
+                    <p style="font-weight:600;margin-bottom:6px">Halo! 👋 Mau tahu panduan cara buat akun, cara join ke Algrow Capital, atau pendaftaran sekuritas?</p>
+                    <p style="font-size:13px;color:#cbd5e1">Pilih pertanyaan cepat di bawah atau ketik langsung pertanyaan Anda:</p>
+                </div>
+            </div>
+
+            <div id="quickQuestionsContainer">
+                <button type="button" class="chat-chip" onclick="askPreset('Panduan buat akun gimana?')">🚀 Panduan buat akun gimana?</button>
+                <button type="button" class="chat-chip" onclick="askPreset('Pakai aplikasi sekuritas apa saja?')">📱 Pakai aplikasi sekuritas apa?</button>
+                <button type="button" class="chat-chip" onclick="askPreset('Cara daftar akun sekuritas Stockbit atau Ajaib gimana?')">📝 Cara daftar akun sekuritasnya gimana?</button>
+                <button type="button" class="chat-chip" onclick="askPreset('Apakah butuh modal sendiri untuk daftar?')">💰 Apakah butuh modal sendiri?</button>
+            </div>
+        </div>
+
+        <div id="chatTypingIndicator" class="hidden">
+            <span class="chat-dots"><span></span><span></span><span></span></span>
+            <span>Algrow AI sedang mengetik...</span>
+        </div>
+
+        <div class="chat-input-bar">
+            <form id="chatbotForm" onsubmit="handleChatSubmit(event)">
+                <input type="text" id="chatInput" placeholder="Ketik pertanyaan seputar pendaftaran & sekuritas..." autocomplete="off">
+                <button type="submit" id="chatSendBtn" aria-label="Kirim Pesan">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+                    </svg>
+                </button>
+            </form>
+            <div class="chat-foot-note">Algrow AI Assistant • Siap menjawab seputar kemitraan &amp; sekuritas</div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const cv=document.getElementById('c');
+const acc=new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--acc').trim());
+const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene();sc.fog=new THREE.Fog(0x021a14,14,34);
+const cam=new THREE.PerspectiveCamera(45,1,.1,100);
+sc.add(new THREE.AmbientLight(0xffffff,.45));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(6,12,8);sc.add(dl);
+const grid=new THREE.GridHelper(60,60,acc,0x0f4a3a);grid.material.opacity=.35;grid.material.transparent=true;sc.add(grid);
+const bars=[],N=14;
+for(let i=0;i<N;i++){const h=1+Math.pow(i/N,1.6)*7+Math.random()*.8;
+const m=new THREE.Mesh(new THREE.BoxGeometry(.7,1,.7),new THREE.MeshStandardMaterial({color:acc.clone().multiplyScalar(.4+i/N*.6),roughness:.3,metalness:.4,transparent:true,opacity:.9}));
+m.position.set(-9+i*1.4,0,-4-Math.sin(i*.7)*1.5);m.userData.h=h;m.scale.y=.01;sc.add(m);bars.push(m)}
+const pts=bars.map(b=>new THREE.Vector3(b.position.x,b.userData.h+.6,b.position.z));
+const curve=new THREE.CatmullRomCurve3(pts);
+const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,120,.06,8),new THREE.MeshBasicMaterial({color:acc}));sc.add(tube);tube.visible=false;
+const coins=[];for(let i=0;i<10;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.08,32),new THREE.MeshStandardMaterial({color:0xd9b35b,metalness:.8,roughness:.25}));
+c.position.set((Math.random()-.5)*20,2+Math.random()*6,-2-Math.random()*6);c.rotation.x=Math.PI/2;c.userData.s=Math.random()*6;sc.add(c);coins.push(c)}
+const mat=o=>new THREE.MeshStandardMaterial(Object.assign({color:acc,roughness:.3,metalness:.4},o));
+const o1=new THREE.Group();for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(1.2,1+i*1.1,1.2),mat({color:acc.clone().multiplyScalar(.45+i*.18)}));b.position.set(i*1.4-2.1,(1+i*1.1)/2-2,0);o1.add(b)}
+const o2=new THREE.Mesh(new THREE.TorusKnotGeometry(1.8,.5,140,16),mat({wireframe:true}));
+const o3=new THREE.Group();o3.add(new THREE.Mesh(new THREE.IcosahedronGeometry(2.6,2),mat({wireframe:true})));o3.add(new THREE.Mesh(new THREE.SphereGeometry(1.6,32,32),mat({color:0xd9b35b,metalness:.8,roughness:.25})));
+const objs=[o1,o2,o3];objs.forEach(o=>{o.position.z=-2;sc.add(o)});
+let secs=[],rv=[];
+let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+const red=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now();
+function size(){const w=innerWidth,h=innerHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+secs=document.querySelectorAll('.view:not([hidden]) section');
+rv.forEach(e=>{let y=0,n=e;while(n){y+=n.offsetTop;n=n.offsetParent}e._y=y});
+const side=Math.min(7,cam.aspect*5);objs.forEach((o,i)=>{const s=secs[i];o.visible=!!s;if(!s)return;o.position.y=3-(s.offsetTop+s.offsetHeight/2-h/2)/h*10;o.position.x=(i%2?-1:1)*side})}
+addEventListener('resize',size);size();
+(function loop(n){const t=(n-t0)/1000;
+bars.forEach((b,i)=>{const k=red?1:Math.min(1,Math.max(0,(t-i*.08)/1)),e=1-Math.pow(1-k,3);b.scale.y=Math.max(.01,b.userData.h*e);b.position.y=b.scale.y/2});
+tube.visible=red||t>2.1;
+coins.forEach(c=>{c.rotation.z=t*1.5+c.userData.s;if(!red)c.position.y+=Math.sin(t+c.userData.s)*.004});
+o1.rotation.y=t*.4;o2.rotation.x=t*.3;o2.rotation.y=t*.5;o3.rotation.y=t*.25;
+const sy=scrollY/innerHeight*10,H=innerHeight,atEnd=scrollY+H>=document.documentElement.scrollHeight-4;
+rv.forEach(e=>{const top=e._y-scrollY,p=red||atEnd?1:Math.min(1,Math.max(0,(H-top-e.dataset.k*60)/(H*.35)));e.style.setProperty('--p',p.toFixed(3))});
+objs.forEach(o=>{const c=1-Math.min(1,Math.abs(o.position.y-cam.position.y)/9);o.scale.setScalar(.5+c*.9)});
+cam.position.x+=(mx*4-cam.position.x)*.05;cam.position.y+=((3.5-my*2-sy)-cam.position.y)*.08;cam.position.z=12;cam.lookAt(0,3-sy,-4);
+r.render(sc,cam);requestAnimationFrame(loop)})(t0);
+const views=document.querySelectorAll('.view'),tabs=document.querySelectorAll('[data-tab]'),cta=document.getElementById('cta');
+function route(){const h=location.hash;if(views[0].dataset.ready&&h&&h!=='#mitra'&&h!=='#asset-manager')return;views[0].dataset.ready=1;
+const v=h==='#asset-manager'?'asset-manager':'mitra';
+document.getElementById('fdesc').textContent=v==='mitra'?'Mitra terpercaya investasi saham Indonesia. Kolaborasi modal dan akun untuk tumbuh bersama.':'Perangkat lunak (SaaS) manajemen investasi saham B2B yang membantu Asset Manager mengelola modal dan akun secara profesional.';
+views.forEach(e=>e.hidden=e.dataset.view!==v);tabs.forEach(a=>a.classList.toggle('on',a.dataset.tab===v));
+if(cta)cta.textContent=v==='mitra'?'Gabung Sekarang':'Daftar Owner';
+scrollTo(0,0);
+rv=[...document.querySelectorAll('.view:not([hidden]) :is(section h2,section>p,.card,.two li,.note,.about p)')];rv.forEach((e,i)=>{e.classList.add('rv');e.dataset.k=i%4});size()}
+addEventListener('hashchange',route);route();
+document.querySelectorAll('.card').forEach(c=>{
+c.addEventListener('pointermove',e=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;c.style.setProperty('--ry',x*14+'deg');c.style.setProperty('--rx',-y*14+'deg')});
+c.addEventListener('pointerleave',()=>{c.style.setProperty('--ry','0deg');c.style.setProperty('--rx','0deg')})});
+})();
+</script>
+
+<!-- Chatbot Client-Side Controller Script -->
+<script>
+const chatHistory = [];
+let isChatbotOpen = false;
+
+function toggleChatbot() {
+    const win = document.getElementById('chatbotWindow');
+    isChatbotOpen = !isChatbotOpen;
+    if (isChatbotOpen) {
+        win.classList.remove('hidden');
+        document.getElementById('chatInput').focus();
+    } else {
+        win.classList.add('hidden');
+    }
+}
+
+function askPreset(question) {
+    document.getElementById('chatInput').value = question;
+    handleChatSubmit(new Event('submit'));
+}
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+function appendMessage(sender, text) {
+    const container = document.getElementById('chatMessages');
+    const isUser = sender === 'user';
+
+    const msgRow = document.createElement('div');
+    msgRow.className = `chat-row ${isUser ? 'user' : 'bot'}`;
+
+    const safeText = escapeHtml(text);
+    const formattedText = safeText
+        .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/|mailto:|tel:)[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="chat-link">$1</a>')
+        .replace(/(?:\*\*|\*)?(?:\+?62|0)878[- ]?2242[- ]?1207(?:\*\*|\*)?/g, '<a href="https://wa.me/6287822421207?text=Halo%20Admin%20Algrow%20Capital,%20saya%20mau%20tanya%20seputar%20kemitraan" target="_blank" rel="noopener noreferrer" class="chat-wa-btn"><span>📲 Chat WA (087822421207)</span></a>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\n/g, '<br>');
+
+    if (isUser) {
+        msgRow.innerHTML = `<div class="chat-bubble-user">${formattedText}</div>`;
+    } else {
+        msgRow.innerHTML = `<div class="chat-ai-dot">AI</div><div class="chat-bubble-bot">${formattedText}</div>`;
+    }
+
+    container.appendChild(msgRow);
+    container.scrollTop = container.scrollHeight;
+}
+
+async function handleChatSubmit(e) {
+    e.preventDefault();
+    const input = document.getElementById('chatInput');
+    const query = input.value.trim();
+    if (!query) return;
+
+    input.value = '';
+    document.getElementById('chatSendBtn').disabled = true;
+
+    appendMessage('user', query);
+    chatHistory.push({ role: 'user', content: query });
+
+    const indicator = document.getElementById('chatTypingIndicator');
+    indicator.classList.remove('hidden');
+    const messagesContainer = document.getElementById('chatMessages');
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+    try {
+        const response = await fetch("{{ route('chatbot.message') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                message: query,
+                history: chatHistory
+            })
+        });
+
+        if (!response.ok) {
+            if (response.status === 419) {
+                throw new Error('CSRF_EXPIRED');
+            }
+            throw new Error('HTTP ' + response.status);
         }
 
-        async function handleChatSubmit(e) {
-            e.preventDefault();
-            const input = document.getElementById('chatInput');
-            const query = input.value.trim();
-            if (!query) return;
+        const data = await response.json();
+        indicator.classList.add('hidden');
 
-            // Clear input & disable submit button temporarily
-            input.value = '';
-            document.getElementById('chatSendBtn').disabled = true;
-
-            // Append user bubble
-            appendMessage('user', query);
-            chatHistory.push({ role: 'user', content: query });
-
-            // Show typing indicator
-            const indicator = document.getElementById('chatTypingIndicator');
-            indicator.classList.remove('hidden');
-            const messagesContainer = document.getElementById('chatMessages');
-            messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
-            try {
-                const response = await fetch("{{ route('chatbot.message') }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({
-                        message: query,
-                        history: chatHistory
-                    })
-                });
-
-                if (!response.ok) {
-                    if (response.status === 419) {
-                        throw new Error('CSRF_EXPIRED');
-                    }
-                    throw new Error('HTTP ' + response.status);
-                }
-
-                const data = await response.json();
-                indicator.classList.add('hidden');
-
-                if (data.success && data.reply) {
-                    appendMessage('model', data.reply);
-                    chatHistory.push({ role: 'model', content: data.reply });
-                } else {
-                    appendMessage('model', 'Mohon maaf, terjadi kendala saat memproses pertanyaan. Silakan coba tanyakan kembali atau hubungi WhatsApp Admin kami.');
-                }
-            } catch (err) {
-                console.error('Chatbot request failed:', err);
-                indicator.classList.add('hidden');
-                if (err && err.message === 'CSRF_EXPIRED') {
-                    appendMessage('model', '⚠️ **Sesi obrolan telah berakhir demi keamanan.** Silakan muat ulang (refresh) halaman website ini untuk melanjutkan tanya-jawab.');
-                } else {
-                    appendMessage('model', 'Mohon maaf, terjadi kendala jaringan saat menghubungkan ke asisten. Silakan coba ajukan kembali pertanyaan Anda atau hubungi WhatsApp Admin kami.');
-                }
-            } finally {
-                document.getElementById('chatSendBtn').disabled = false;
-                input.focus();
-            }
+        if (data.success && data.reply) {
+            appendMessage('model', data.reply);
+            chatHistory.push({ role: 'model', content: data.reply });
+        } else {
+            appendMessage('model', 'Mohon maaf, terjadi kendala saat memproses pertanyaan. Silakan coba tanyakan kembali atau hubungi WhatsApp Admin kami.');
         }
-    </script>
+    } catch (err) {
+        console.error('Chatbot request failed:', err);
+        indicator.classList.add('hidden');
+        if (err && err.message === 'CSRF_EXPIRED') {
+            appendMessage('model', '⚠️ **Sesi obrolan telah berakhir demi keamanan.** Silakan muat ulang (refresh) halaman website ini untuk melanjutkan tanya-jawab.');
+        } else {
+            appendMessage('model', 'Mohon maaf, terjadi kendala jaringan saat menghubungkan ke asisten. Silakan coba ajukan kembali pertanyaan Anda atau hubungi WhatsApp Admin kami.');
+        }
+    } finally {
+        document.getElementById('chatSendBtn').disabled = false;
+        input.focus();
+    }
+}
+</script>
 </body>
 </html>
