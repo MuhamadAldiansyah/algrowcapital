@@ -19,11 +19,10 @@ body{background:var(--bg);color:var(--text);font-family:"Plus Jakarta Sans",syst
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 6vw;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .logo{font-weight:800;font-size:1.15rem;letter-spacing:-.02em;white-space:nowrap}
-.nav-menu{display:flex;align-items:center;justify-content:space-between;flex:1;gap:16px}
 .nav-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.burger{display:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;padding:0;transition:border-color .2s ease,background .2s ease}
+.burger{display:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;padding:0;transition:border-color .2s ease,background .2s ease}
 .burger:hover{border-color:var(--acc)}
-.burger svg{width:22px;height:22px}
+.burger svg{width:20px;height:20px}
 .btn{display:inline-block;background:var(--acc);color:#02261b;font-weight:800;padding:12px 22px;border-radius:12px;text-decoration:none;border:0;transition:transform .2s ease,opacity .2s ease;white-space:nowrap}
 .btn:hover{transform:translateY(-1px);opacity:.95}
 .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
@@ -74,14 +73,14 @@ button.btn{font:inherit;font-weight:800;cursor:pointer}
 .feat .card{padding:28px}
 .cta{padding:110px 6vw}
 @media (max-width:860px){
-header{padding:12px 5vw}
-.burger{display:inline-flex}
-.nav-menu{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;gap:14px;padding:16px 5vw 20px;background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line);box-shadow:0 20px 45px rgba(0,0,0,.55)}
-.nav-menu.open{display:flex}
-.tabs{margin:0;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
-.tabs a{text-align:center;margin:0;padding:10px 8px;font-size:.86rem;border-radius:8px}
+header{flex-wrap:wrap;gap:10px;padding:12px 5vw}
+.logo{order:1;font-size:1.1rem}
+.burger{order:2;display:inline-flex}
+.tabs{order:3;margin:0;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs a{text-align:center;margin:0;padding:8px 8px;font-size:.86rem;border-radius:8px}
 .tabs a.on{background:var(--acc);color:#02261b;border-bottom:0;border-radius:8px;font-weight:800}
-.nav-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nav-actions{display:none;position:absolute;top:100%;left:0;right:0;grid-template-columns:1fr 1fr;gap:10px;padding:14px 5vw 18px;background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line);box-shadow:0 20px 45px rgba(0,0,0,.55)}
+.nav-actions.open{display:grid}
 .nav-actions .btn{text-align:center;padding:11px 14px;font-size:.9rem;width:100%}
 .nav-actions .btn:only-child{grid-column:1/-1}
 .feat{grid-template-columns:1fr}
@@ -156,7 +155,11 @@ header{padding:12px 5vw}
 <body>
 <header>
     <div class="logo">Algrow Capital</div>
-    <button type="button" class="burger" id="burgerBtn" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="navMenu">
+    <nav class="tabs">
+        <a href="#mitra" data-tab="mitra">Untuk Mitra</a>
+        <a href="#asset-manager" data-tab="asset-manager">Untuk Asset Manager</a>
+    </nav>
+    <button type="button" class="burger" id="burgerBtn" aria-label="Buka menu akun" aria-expanded="false" aria-controls="navMenu">
         <svg id="burgerIconOpen" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
@@ -164,19 +167,13 @@ header{padding:12px 5vw}
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
     </button>
-    <div class="nav-menu" id="navMenu">
-        <nav class="tabs">
-            <a href="#mitra" data-tab="mitra">Untuk Mitra</a>
-            <a href="#asset-manager" data-tab="asset-manager">Untuk Asset Manager</a>
-        </nav>
-        <div class="nav-actions">
-            @auth
-                <a href="{{ route('dashboard') }}" class="btn">Dashboard</a>
-            @else
-                <a href="{{ route('login') }}" class="btn ghost">Sign In</a>
-                <a href="{{ route('register') }}" class="btn" id="cta">Gabung Sekarang</a>
-            @endauth
-        </div>
+    <div class="nav-actions" id="navMenu">
+        @auth
+            <a href="{{ route('dashboard') }}" class="btn">Dashboard</a>
+        @else
+            <a href="{{ route('login') }}" class="btn ghost">Sign In</a>
+            <a href="{{ route('register') }}" class="btn" id="cta">Gabung Sekarang</a>
+        @endauth
     </div>
 </header>
 
