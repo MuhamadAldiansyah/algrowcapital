@@ -434,20 +434,31 @@
     <div class="main-content">
         <div class="d-none d-lg-flex justify-content-between align-items-center mb-4 desktop-title">
             <h2 class="fw-bold text-gray-800">@yield('title')</h2>
-            <div class="d-flex align-items-center">
-                <div class="text-end me-3 d-none d-md-block">
-                    <div class="fw-bold small">{{ Auth::user()->name }}</div>
-                    <div class="text-muted mb-1" style="font-size: 0.7rem;">{{ ucfirst(Auth::user()->role) }}</div>
-                    @if(Auth::user()->tenant)
-                        <span class="badge bg-emerald-900 border border-emerald-500 text-emerald-100 shadow-sm" style="font-size: 0.65rem;">
-                            <i class="fa-solid fa-building me-1"></i> {{ Auth::user()->tenant->name }}
-                        </span>
-                    @endif
+            <div class="d-flex align-items-center gap-3 px-3 py-2 rounded-4" style="background: rgba(10, 42, 28, 0.78); border: 1px solid #17503a; backdrop-filter: blur(10px);">
+                <div class="d-none d-md-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center justify-content-center fw-bold text-dark rounded-circle flex-shrink-0" style="width: 34px; height: 34px; background: linear-gradient(135deg, #2fd3a0, #14b98a); font-size: 0.85rem;">
+                        {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                    </div>
+                    <div class="lh-sm">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-bold text-white" style="font-size: 0.86rem;">{{ Auth::user()->name }}</span>
+                            @if(strtolower(Auth::user()->name) !== strtolower(Auth::user()->role))
+                                <span class="badge rounded-pill" style="background: rgba(47, 211, 160, 0.14); color: #2fd3a0; border: 1px solid rgba(47, 211, 160, 0.35); font-size: 0.62rem; font-weight: 700;">{{ strtoupper(Auth::user()->role) }}</span>
+                            @endif
+                        </div>
+                        @if(Auth::user()->tenant)
+                            <div class="text-emerald-400" style="font-size: 0.7rem; opacity: 0.85;">
+                                <i class="fa-solid fa-building me-1"></i>{{ Auth::user()->tenant->name }}
+                            </div>
+                        @endif
+                    </div>
                 </div>
-                <form action="{{ route('logout') }}" method="POST" id="logout-form">
+                <div class="vr d-none d-md-block" style="background-color: #17503a; opacity: 1; height: 24px;"></div>
+                <form action="{{ route('logout') }}" method="POST" id="logout-form" class="m-0">
                     @csrf
-                    <button type="submit" class="btn btn-sm btn-outline-danger border-0">
-                        <i class="fa-solid fa-right-from-bracket me-1"></i> <span class="d-none d-sm-inline">Logout</span>
+                    <button type="submit" class="btn btn-sm rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-2" style="background: rgba(224, 122, 106, 0.12); color: #f29b8e; border: 1px solid rgba(224, 122, 106, 0.35); font-size: 0.78rem;" onmouseover="this.style.background='rgba(224,122,106,0.24)'" onmouseout="this.style.background='rgba(224,122,106,0.12)'">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span class="d-none d-sm-inline">Logout</span>
                     </button>
                 </form>
             </div>
