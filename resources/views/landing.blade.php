@@ -393,12 +393,12 @@ let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e
 const red=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now();
 function size(){const w=innerWidth,h=innerHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
 const isPortrait=cam.aspect<1;
-aspectScale=isPortrait?Math.max(.38,cam.aspect*.72):1;
-camZ=isPortrait?16:12;
+aspectScale=isPortrait?Math.max(.62,Math.min(.85,cam.aspect*1.15)):1;
+camZ=isPortrait?13.5:12;
 secs=document.querySelectorAll('.view:not([hidden]) section');
 rv.forEach(e=>{let y=0,n=e;while(n){y+=n.offsetTop;n=n.offsetParent}e._y=y});
-const side=isPortrait?Math.max(2.8,cam.aspect*7.5):Math.min(7,cam.aspect*5);
-objs.forEach((o,i)=>{const s=secs[i];o.visible=!!s;if(!s)return;o.position.y=3-(s.offsetTop+s.offsetHeight/2-h/2)/h*10;o.position.x=(i%2?-1:1)*side;o.position.z=isPortrait?-6:-3})}
+const side=isPortrait?Math.max(2.6,cam.aspect*6.5):Math.min(7,cam.aspect*5);
+objs.forEach((o,i)=>{const s=secs[i];o.visible=!!s;if(!s)return;o.position.y=3-(s.offsetTop+s.offsetHeight/2-h/2)/h*10;o.position.x=(i%2?-1:1)*side;o.position.z=isPortrait?-4:-3})}
 addEventListener('resize',size);size();
 (function loop(n){const t=(n-t0)/1000;
 bars.forEach((b,i)=>{const k=red?1:Math.min(1,Math.max(0,(t-i*.08)/1)),e=1-Math.pow(1-k,3);b.scale.y=Math.max(.01,b.userData.h*e);b.position.y=b.scale.y/2});
