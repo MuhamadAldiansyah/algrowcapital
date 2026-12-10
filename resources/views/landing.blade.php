@@ -17,9 +17,13 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 body{background:var(--bg);color:var(--text);font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.6;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 6vw;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 6vw;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .logo{font-weight:800;font-size:1.15rem;letter-spacing:-.02em;white-space:nowrap}
+.nav-menu{display:flex;align-items:center;justify-content:space-between;flex:1;gap:16px}
 .nav-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.burger{display:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;padding:0;transition:border-color .2s ease,background .2s ease}
+.burger:hover{border-color:var(--acc)}
+.burger svg{width:22px;height:22px}
 .btn{display:inline-block;background:var(--acc);color:#02261b;font-weight:800;padding:12px 22px;border-radius:12px;text-decoration:none;border:0;transition:transform .2s ease,opacity .2s ease;white-space:nowrap}
 .btn:hover{transform:translateY(-1px);opacity:.95}
 .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
@@ -60,7 +64,7 @@ footer{position:relative;z-index:1;background:var(--bg);border-top:1px solid var
 .fbot{max-width:1180px;margin:36px auto 0;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .ok::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px}
 @media (max-width:640px){.fgrid{grid-template-columns:1fr 1fr}.fgrid>div:first-child{grid-column:1/-1}}
-.tabs{display:flex;align-items:center;gap:6px}
+.tabs{display:flex;align-items:center;gap:6px;margin:0 auto}
 .tabs a{color:var(--mute);text-decoration:none;padding:6px 12px;border-radius:8px;font-size:.92rem;font-weight:600;white-space:nowrap;transition:color .2s ease,background .2s ease}
 .tabs a:hover{color:var(--text)}
 .tabs a.on{color:var(--acc);background:rgba(47,211,160,.12);border-bottom:2px solid var(--acc);border-radius:8px 8px 2px 2px}
@@ -70,12 +74,16 @@ button.btn{font:inherit;font-weight:800;cursor:pointer}
 .feat .card{padding:28px}
 .cta{padding:110px 6vw}
 @media (max-width:860px){
-header{flex-wrap:wrap;gap:10px;padding:12px 4vw}
-.logo{font-size:1.05rem}
-.nav-actions .btn{padding:8px 14px;font-size:.82rem;border-radius:10px}
-.tabs{order:3;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
-.tabs a{text-align:center;margin:0;padding:8px 10px;font-size:.84rem;border-radius:8px}
+header{padding:12px 5vw}
+.burger{display:inline-flex}
+.nav-menu{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;gap:14px;padding:16px 5vw 20px;background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line);box-shadow:0 20px 45px rgba(0,0,0,.55)}
+.nav-menu.open{display:flex}
+.tabs{margin:0;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs a{text-align:center;margin:0;padding:10px 8px;font-size:.86rem;border-radius:8px}
 .tabs a.on{background:var(--acc);color:#02261b;border-bottom:0;border-radius:8px;font-weight:800}
+.nav-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nav-actions .btn{text-align:center;padding:11px 14px;font-size:.9rem;width:100%}
+.nav-actions .btn:only-child{grid-column:1/-1}
 .feat{grid-template-columns:1fr}
 .steps{grid-template-columns:1fr 1fr}
 .two{grid-template-columns:1fr}
@@ -148,17 +156,27 @@ header{flex-wrap:wrap;gap:10px;padding:12px 4vw}
 <body>
 <header>
     <div class="logo">Algrow Capital</div>
-    <nav class="tabs">
-        <a href="#mitra" data-tab="mitra">Untuk Mitra</a>
-        <a href="#asset-manager" data-tab="asset-manager">Untuk Asset Manager</a>
-    </nav>
-    <div class="nav-actions">
-        @auth
-            <a href="{{ route('dashboard') }}" class="btn">Dashboard</a>
-        @else
-            <a href="{{ route('login') }}" class="btn ghost">Sign In</a>
-            <a href="{{ route('register') }}" class="btn" id="cta">Gabung Sekarang</a>
-        @endauth
+    <button type="button" class="burger" id="burgerBtn" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="navMenu">
+        <svg id="burgerIconOpen" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <svg id="burgerIconClose" style="display:none" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+    </button>
+    <div class="nav-menu" id="navMenu">
+        <nav class="tabs">
+            <a href="#mitra" data-tab="mitra">Untuk Mitra</a>
+            <a href="#asset-manager" data-tab="asset-manager">Untuk Asset Manager</a>
+        </nav>
+        <div class="nav-actions">
+            @auth
+                <a href="{{ route('dashboard') }}" class="btn">Dashboard</a>
+            @else
+                <a href="{{ route('login') }}" class="btn ghost">Sign In</a>
+                <a href="{{ route('register') }}" class="btn" id="cta">Gabung Sekarang</a>
+            @endauth
+        </div>
     </div>
 </header>
 
@@ -403,6 +421,21 @@ addEventListener('hashchange',route);route();
 document.querySelectorAll('.card').forEach(c=>{
 c.addEventListener('pointermove',e=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;c.style.setProperty('--ry',x*14+'deg');c.style.setProperty('--rx',-y*14+'deg')});
 c.addEventListener('pointerleave',()=>{c.style.setProperty('--ry','0deg');c.style.setProperty('--rx','0deg')})});
+
+const burgerBtn=document.getElementById('burgerBtn'),navMenu=document.getElementById('navMenu'),iconOpen=document.getElementById('burgerIconOpen'),iconClose=document.getElementById('burgerIconClose');
+function setMenu(open){
+    if(!burgerBtn||!navMenu)return;
+    navMenu.classList.toggle('open',open);
+    burgerBtn.setAttribute('aria-expanded',open?'true':'false');
+    if(iconOpen)iconOpen.style.display=open?'none':'block';
+    if(iconClose)iconClose.style.display=open?'block':'none';
+}
+if(burgerBtn&&navMenu){
+    burgerBtn.addEventListener('click',e=>{e.stopPropagation();setMenu(!navMenu.classList.contains('open'))});
+    navMenu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
+    document.addEventListener('click',e=>{if(navMenu.classList.contains('open')&&!navMenu.contains(e.target)&&e.target!==burgerBtn)setMenu(false)});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+}
 })();
 </script>
 
