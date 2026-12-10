@@ -17,11 +17,12 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 body{background:var(--bg);color:var(--text);font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.6;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 6vw;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.logo{font-weight:800;font-size:1.15rem;letter-spacing:-.02em}
-.btn{display:inline-block;background:var(--acc);color:#02261b;font-weight:800;padding:12px 22px;border-radius:12px;text-decoration:none;border:0;transition:transform .2s ease,opacity .2s ease}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 6vw;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:1.15rem;letter-spacing:-.02em;white-space:nowrap}
+.nav-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.btn{display:inline-block;background:var(--acc);color:#02261b;font-weight:800;padding:12px 22px;border-radius:12px;text-decoration:none;border:0;transition:transform .2s ease,opacity .2s ease;white-space:nowrap}
 .btn:hover{transform:translateY(-1px);opacity:.95}
-.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);margin-right:8px}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
 .btn:focus-visible{outline:2px solid var(--text);outline-offset:3px}
 .hero{position:relative;min-height:92vh;display:grid;place-items:center;text-align:center;overflow:hidden}
 #c{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
@@ -59,13 +60,26 @@ footer{position:relative;z-index:1;background:var(--bg);border-top:1px solid var
 .fbot{max-width:1180px;margin:36px auto 0;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .ok::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px}
 @media (max-width:640px){.fgrid{grid-template-columns:1fr 1fr}.fgrid>div:first-child{grid-column:1/-1}}
-.tabs a{color:var(--mute);text-decoration:none;margin:0 10px;padding-bottom:4px;font-size:.92rem}.tabs a.on{color:var(--acc);border-bottom:2px solid var(--acc)}
+.tabs{display:flex;align-items:center;gap:6px}
+.tabs a{color:var(--mute);text-decoration:none;padding:6px 12px;border-radius:8px;font-size:.92rem;font-weight:600;white-space:nowrap;transition:color .2s ease,background .2s ease}
+.tabs a:hover{color:var(--text)}
+.tabs a.on{color:var(--acc);background:rgba(47,211,160,.12);border-bottom:2px solid var(--acc);border-radius:8px 8px 2px 2px}
 button.btn{font:inherit;font-weight:800;cursor:pointer}
 .stats{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 40px;width:max-content;max-width:92vw}
 .feat{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:40px;perspective:900px}
 .feat .card{padding:28px}
 .cta{padding:110px 6vw}
-@media (max-width:860px){.feat{grid-template-columns:1fr}.tabs a{margin:0 5px;font-size:.82rem}.steps{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.btn.ghost{display:none}}
+@media (max-width:860px){
+header{flex-wrap:wrap;gap:10px;padding:12px 4vw}
+.logo{font-size:1.05rem}
+.nav-actions .btn{padding:8px 14px;font-size:.82rem;border-radius:10px}
+.tabs{order:3;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs a{text-align:center;margin:0;padding:8px 10px;font-size:.84rem;border-radius:8px}
+.tabs a.on{background:var(--acc);color:#02261b;border-bottom:0;border-radius:8px;font-weight:800}
+.feat{grid-template-columns:1fr}
+.steps{grid-template-columns:1fr 1fr}
+.two{grid-template-columns:1fr}
+}
 @media (max-width:520px){.steps{grid-template-columns:1fr}}
 
 /* ── Algrow AI Chatbot Floating Widget (Scoped CSS) ── */
@@ -138,7 +152,7 @@ button.btn{font:inherit;font-weight:800;cursor:pointer}
         <a href="#mitra" data-tab="mitra">Untuk Mitra</a>
         <a href="#asset-manager" data-tab="asset-manager">Untuk Asset Manager</a>
     </nav>
-    <div>
+    <div class="nav-actions">
         @auth
             <a href="{{ route('dashboard') }}" class="btn">Dashboard</a>
         @else
