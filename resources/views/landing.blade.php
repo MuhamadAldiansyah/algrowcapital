@@ -42,7 +42,7 @@ section{position:relative;z-index:1;padding:90px 6vw;max-width:1180px;margin:0 a
 h2{font-size:clamp(1.6rem,3.2vw,2.3rem);letter-spacing:-.025em;line-height:1.15;margin-bottom:12px}
 .center{text-align:center}.center>p{color:var(--mute);max-width:56ch;margin:0 auto}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:44px;perspective:900px}
-.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px 22px 24px;text-align:left;transform-style:preserve-3d}
+.card{position:relative;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:18px;padding:30px 22px 24px;text-align:left;transform-style:preserve-3d}
 main section{perspective:1100px}
 .rv{transform:translateY(calc((1 - var(--p,1))*90px)) translateZ(calc((1 - var(--p,1))*-260px)) rotateX(calc((1 - var(--p,1))*40deg + var(--rx,0deg))) rotateY(var(--ry,0deg));opacity:var(--p,1);will-change:transform,opacity}
 .card .n{position:absolute;top:-14px;left:-10px;width:32px;height:32px;border-radius:50%;background:var(--acc);color:#02261b;display:grid;place-items:center;font-weight:800}
@@ -383,18 +383,22 @@ const curve=new THREE.CatmullRomCurve3(pts);
 const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,120,.06,8),new THREE.MeshBasicMaterial({color:acc}));sc.add(tube);tube.visible=false;
 const coins=[];for(let i=0;i<10;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.08,32),new THREE.MeshStandardMaterial({color:0xd9b35b,metalness:.8,roughness:.25}));
 c.position.set((Math.random()-.5)*20,2+Math.random()*6,-2-Math.random()*6);c.rotation.x=Math.PI/2;c.userData.s=Math.random()*6;sc.add(c);coins.push(c)}
-const mat=o=>new THREE.MeshStandardMaterial(Object.assign({color:acc,roughness:.3,metalness:.4},o));
-const o1=new THREE.Group();for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(1.2,1+i*1.1,1.2),mat({color:acc.clone().multiplyScalar(.45+i*.18)}));b.position.set(i*1.4-2.1,(1+i*1.1)/2-2,0);o1.add(b)}
-const o2=new THREE.Mesh(new THREE.TorusKnotGeometry(1.8,.5,140,16),mat({wireframe:true}));
-const o3=new THREE.Group();o3.add(new THREE.Mesh(new THREE.IcosahedronGeometry(2.6,2),mat({wireframe:true})));o3.add(new THREE.Mesh(new THREE.SphereGeometry(1.6,32,32),mat({color:0xd9b35b,metalness:.8,roughness:.25})));
-const objs=[o1,o2,o3];objs.forEach(o=>{o.position.z=-2;sc.add(o)});
-let secs=[],rv=[];
+const mat=o=>new THREE.MeshStandardMaterial(Object.assign({color:acc,roughness:.3,metalness:.4,transparent:true,opacity:.38},o));
+const o1=new THREE.Group();for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(1.2,1+i*1.1,1.2),mat({color:acc.clone().multiplyScalar(.45+i*.18),opacity:.42}));b.position.set(i*1.4-2.1,(1+i*1.1)/2-2,0);o1.add(b)}
+const o2=new THREE.Mesh(new THREE.TorusKnotGeometry(1.6,.42,140,16),mat({wireframe:true,opacity:.3}));
+const o3=new THREE.Group();o3.add(new THREE.Mesh(new THREE.IcosahedronGeometry(2.3,2),mat({wireframe:true,opacity:.28})));o3.add(new THREE.Mesh(new THREE.SphereGeometry(1.35,32,32),mat({color:0xd9b35b,metalness:.8,roughness:.25,opacity:.45})));
+const objs=[o1,o2,o3];objs.forEach(o=>{o.position.z=-3;sc.add(o)});
+let secs=[],rv=[],aspectScale=1,camZ=12;
 let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
 const red=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now();
 function size(){const w=innerWidth,h=innerHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+const isPortrait=cam.aspect<1;
+aspectScale=isPortrait?Math.max(.38,cam.aspect*.72):1;
+camZ=isPortrait?16:12;
 secs=document.querySelectorAll('.view:not([hidden]) section');
 rv.forEach(e=>{let y=0,n=e;while(n){y+=n.offsetTop;n=n.offsetParent}e._y=y});
-const side=Math.min(7,cam.aspect*5);objs.forEach((o,i)=>{const s=secs[i];o.visible=!!s;if(!s)return;o.position.y=3-(s.offsetTop+s.offsetHeight/2-h/2)/h*10;o.position.x=(i%2?-1:1)*side})}
+const side=isPortrait?Math.max(2.8,cam.aspect*7.5):Math.min(7,cam.aspect*5);
+objs.forEach((o,i)=>{const s=secs[i];o.visible=!!s;if(!s)return;o.position.y=3-(s.offsetTop+s.offsetHeight/2-h/2)/h*10;o.position.x=(i%2?-1:1)*side;o.position.z=isPortrait?-6:-3})}
 addEventListener('resize',size);size();
 (function loop(n){const t=(n-t0)/1000;
 bars.forEach((b,i)=>{const k=red?1:Math.min(1,Math.max(0,(t-i*.08)/1)),e=1-Math.pow(1-k,3);b.scale.y=Math.max(.01,b.userData.h*e);b.position.y=b.scale.y/2});
@@ -403,8 +407,8 @@ coins.forEach(c=>{c.rotation.z=t*1.5+c.userData.s;if(!red)c.position.y+=Math.sin
 o1.rotation.y=t*.4;o2.rotation.x=t*.3;o2.rotation.y=t*.5;o3.rotation.y=t*.25;
 const sy=scrollY/innerHeight*10,H=innerHeight,atEnd=scrollY+H>=document.documentElement.scrollHeight-4;
 rv.forEach(e=>{const top=e._y-scrollY,p=red||atEnd?1:Math.min(1,Math.max(0,(H-top-e.dataset.k*60)/(H*.35)));e.style.setProperty('--p',p.toFixed(3))});
-objs.forEach(o=>{const c=1-Math.min(1,Math.abs(o.position.y-cam.position.y)/9);o.scale.setScalar(.5+c*.9)});
-cam.position.x+=(mx*4-cam.position.x)*.05;cam.position.y+=((3.5-my*2-sy)-cam.position.y)*.08;cam.position.z=12;cam.lookAt(0,3-sy,-4);
+objs.forEach(o=>{const c=1-Math.min(1,Math.abs(o.position.y-cam.position.y)/9);o.scale.setScalar((.45+c*.65)*aspectScale)});
+cam.position.x+=(mx*4-cam.position.x)*.05;cam.position.y+=((3.5-my*2-sy)-cam.position.y)*.08;cam.position.z=camZ;cam.lookAt(0,3-sy,-4);
 r.render(sc,cam);requestAnimationFrame(loop)})(t0);
 const views=document.querySelectorAll('.view'),tabs=document.querySelectorAll('[data-tab]'),cta=document.getElementById('cta');
 function route(){const h=location.hash;if(views[0].dataset.ready&&h&&h!=='#mitra'&&h!=='#asset-manager')return;views[0].dataset.ready=1;
