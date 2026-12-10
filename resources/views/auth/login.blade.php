@@ -1,390 +1,222 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
-    <meta name="theme-color" content="#021a14">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
-    <title>Login - Algrow Capital</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#021a12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+<title>Algrow Capital — Sign In</title>
+<meta name="claude:search" content="Halaman login investasi saham dengan latar 3D: barisan candlestick hijau dan merah yang bergerak di atas lantai grid, garis tren naik, dan koin melayang. Kartu login kaca yang miring mengikuti kursor, logo kubus 3D berputar, dan pita ticker saham berjalan di bawah. Tema hijau gelap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#021a12;--panel:rgba(8,48,34,.76);--line:#1d5a42;--text:#eaf6f0;--mute:#8db3a4;--acc:#2fd3a0;--down:#e07a6a;color-scheme:dark;box-sizing:border-box}
+:root[data-theme="dark"]{--bg:#021a12;--panel:rgba(8,48,34,.76);--line:#1d5a42;--text:#eaf6f0;--mute:#8db3a4;--acc:#2fd3a0}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--text);font-family:"Plus Jakarta Sans",system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 64px) 16px calc(env(safe-area-inset-bottom,0px) + 74px);overflow-x:hidden;perspective:1200px}
+#c{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        base: '#021a14',
-                        surface: '#042f22',
-                        accent: '#34d399',
-                        accentDim: '#065f46',
-                    },
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+/* Top bar back-to-landing navigation */
+.top-nav{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;right:16px;z-index:20;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.back-home{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;background:rgba(8,48,34,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);color:var(--text);font-size:.84rem;font-weight:700;text-decoration:none;transition:border-color .2s ease,transform .2s ease,color .2s ease}
+.back-home:hover{border-color:var(--acc);color:var(--acc);transform:translateY(-1px);text-decoration:none}
+.back-home svg{width:16px;height:16px;flex-shrink:0}
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+.card{position:relative;z-index:10;width:min(380px,100%);background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;padding:30px 26px;text-align:center;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .2s ease-out;box-shadow:0 40px 80px -30px rgba(0,0,0,.6),0 0 0 1px rgba(47,211,160,.08);animation:in 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes in{from{opacity:0;transform:translateZ(-400px) rotateX(40deg)}}
+.cube{width:56px;height:56px;margin:0 auto 18px;position:relative;transform-style:preserve-3d;animation:spin 8s linear infinite;transform:translateZ(60px)}
+.cube i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:1.5rem;color:#02261b;background:linear-gradient(135deg,#5fe8bb,#14b98a);border:1px solid #0b6b4f;border-radius:10px}
+.cube i:nth-child(1){transform:translateZ(28px)}.cube i:nth-child(2){transform:rotateY(90deg) translateZ(28px)}.cube i:nth-child(3){transform:rotateY(180deg) translateZ(28px)}.cube i:nth-child(4){transform:rotateY(-90deg) translateZ(28px)}
+@keyframes spin{to{transform:translateZ(60px) rotateY(360deg)}}
+h1{font-size:1.5rem;color:var(--acc);transform:translateZ(40px)}
+.sub{color:var(--mute);font-size:.88rem;margin:4px 0 20px}
 
-    <style>
-        html, body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            overflow-x: hidden;
-            width: 100%;
-            touch-action: manipulation; /* Disable double-tap zoom on mobile */
-        }
+.alert{border-radius:12px;padding:10px 14px;font-size:.82rem;font-weight:600;text-align:left;margin-bottom:14px;line-height:1.45}
+.alert-ok{background:rgba(47,211,160,.14);border:1px solid rgba(47,211,160,.35);color:#6ee7b7}
+.alert-err{background:rgba(224,122,106,.14);border:1px solid rgba(224,122,106,.38);color:#fca5a5}
 
-        /* ── Animated rotating border (Hardware Accelerated) ── */
-        .card-border {
-            position: relative;
-            overflow: hidden;
-            background: rgba(4, 47, 34, 0.5);
-        }
-        .card-border::before {
-            content: "";
-            position: absolute;
-            top: -50%; left: -50%;
-            width: 200%; height: 200%;
-            background: conic-gradient(transparent, rgba(52, 211, 153, 0.8), transparent 25%);
-            animation: rotateBorder 4s linear infinite;
-            pointer-events: none;
-        }
-        @keyframes rotateBorder {
-            100% { transform: rotate(360deg); }
-        }
+.f{position:relative;margin-bottom:14px;transform:translateZ(25px)}
+.f input{width:100%;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:12px;padding:14px 56px 14px 16px;color:var(--text);font:inherit;font-size:.94rem}
+.f input::placeholder{color:var(--mute)}
+.f input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(47,211,160,.2)}
+.eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mute);cursor:pointer;font:inherit;font-size:.78rem;font-weight:600;padding:4px 6px}
+.eye:hover{color:var(--acc)}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.82rem;color:var(--mute);margin:4px 0 18px;flex-wrap:wrap}
+.opt label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.opt input[type="checkbox"]{accent-color:var(--acc);width:15px;height:15px;cursor:pointer}
+a{color:var(--acc);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+.go{width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:800;font-size:.96rem;color:#02261b;background:linear-gradient(90deg,#3fe0a8,#14b98a);cursor:pointer;transform:translateZ(35px);box-shadow:0 12px 30px -10px rgba(47,211,160,.6);transition:transform .15s ease,opacity .15s ease}
+.go:hover{opacity:.95}
+.go:active{transform:translateZ(35px) scale(.985)}
+.go:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:.72rem;margin:18px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.new{font-size:.85rem;color:var(--mute)}
 
-        /* ── Floating label ── */
-        .float-group { position: relative; }
-        .float-group input {
-            transition: border-color .3s, box-shadow .3s;
-        }
-        .float-group label {
-            position: absolute;
-            left: 48px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: rgba(148,163,184,.7);
-            font-size: .95rem;
-            font-weight: 500;
-            pointer-events: none;
-            transition: all .25s cubic-bezier(.4,0,.2,1);
-            background: transparent;
-            padding: 0 4px;
-        }
-        .float-group input:focus ~ label,
-        .float-group input:not(:placeholder-shown) ~ label {
-            top: 0;
-            left: 16px;
-            font-size: .7rem;
-            font-weight: 700;
-            color: #34d399;
-            background: linear-gradient(to bottom, rgba(4,47,34,.95) 50%, rgba(4,47,34,.6) 100%);
-            letter-spacing: .06em;
-            text-transform: uppercase;
-        }
+.foot-copy{position:relative;z-index:10;margin-top:16px;color:var(--mute);font-size:.74rem;text-align:center}
+.tape{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);z-index:15;border-top:1px solid var(--line);background:rgba(2,26,18,.86);backdrop-filter:blur(8px);overflow:hidden;white-space:nowrap;font-size:.8rem;padding:8px 0}
+.tape div{display:inline-block;animation:run 30s linear infinite}
+.tape span{margin:0 18px}.up{color:var(--acc)}.dn{color:var(--down)}
+@keyframes run{to{transform:translateX(-50%)}}
 
-        /* ── Shimmer button ── */
-        .btn-shimmer {
-            position: relative;
-            overflow: hidden;
-        }
-        .btn-shimmer::before {
-            content: '';
-            position: absolute;
-            top: 0; left: -100%;
-            width: 60%; height: 100%;
-            background: linear-gradient(
-                105deg,
-                transparent 20%,
-                rgba(255,255,255,.15) 50%,
-                transparent 80%
-            );
-            animation: shimmer 3s ease-in-out infinite;
-        }
-        @keyframes shimmer {
-            0%,100% { left: -100%; }
-            50% { left: 150%; }
-        }
-
-        /* ── Particles (Hardware Accelerated) ── */
-        .particle {
-            position: absolute;
-            border-radius: 50%;
-            pointer-events: none;
-            will-change: transform, opacity;
-            animation: float linear infinite;
-        }
-        @keyframes float {
-            0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
-            10%  { opacity: 1; }
-            90%  { opacity: 1; }
-            100% { transform: translate3d(0, -100vh, 0) scale(0.3); opacity: 0; }
-        }
-
-        /* ── Mesh blobs (Static for performance) ── */
-        .blob {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(60px); /* Reduced blur, removed animation */
-        }
-
-        /* ── Entrance stagger ── */
-        .entrance {
-            opacity: 0;
-            transform: translateY(24px);
-            animation: enterUp .7s cubic-bezier(.16,1,.3,1) forwards;
-        }
-        @keyframes enterUp {
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* ── Pulse ring on logo ── */
-        .logo-ring {
-            animation: pulseRing 3s ease-in-out infinite;
-        }
-        @keyframes pulseRing {
-            0%,100% { box-shadow: 0 0 0 0 rgba(52,211,153,.4); }
-            50%     { box-shadow: 0 0 0 16px rgba(52,211,153,0); }
-        }
-
-        /* ── Checkbox custom ── */
-        .chk-custom {
-            appearance: none;
-            width: 18px; height: 18px;
-            border: 2px solid rgba(255,255,255,.15);
-            border-radius: 6px;
-            background: rgba(255,255,255,.04);
-            cursor: pointer;
-            position: relative;
-            transition: all .2s;
-            flex-shrink: 0;
-        }
-        .chk-custom:checked {
-            background: #34d399;
-            border-color: #34d399;
-        }
-        .chk-custom:checked::after {
-            content: '';
-            position: absolute;
-            left: 5px; top: 1px;
-            width: 5px; height: 10px;
-            border: solid #021a14;
-            border-width: 0 2.5px 2.5px 0;
-            transform: rotate(45deg);
-        }
-
-        /* ── Subtle grid ── */
-        .grid-bg {
-            background-image:
-                linear-gradient(rgba(52,211,153,.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(52,211,153,.03) 1px, transparent 1px);
-            background-size: 48px 48px;
-        }
-
-        /* ── Scrollbar ── */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(52,211,153,.2); border-radius: 3px; }
-    </style>
+@media (max-width:480px){
+    .card{padding:26px 20px;border-radius:20px}
+    .top-nav{top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px}
+    .back-home{padding:8px 13px;font-size:.8rem}
+}
+@media (prefers-reduced-motion:reduce){.cube,.tape div,.card{animation:none}}
+</style>
 </head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
 
-<body class="min-h-[100dvh] bg-base grid-bg relative overflow-x-hidden overflow-y-auto">
-    <!-- Mesh blobs -->
-    <div class="blob w-[500px] h-[500px] bg-emerald-500/[.07] -top-48 -left-48" style="animation-delay:0s"></div>
-    <div class="blob w-[400px] h-[400px] bg-teal-400/[.06] top-1/2 -right-40" style="animation-delay:-4s"></div>
-    <div class="blob w-[350px] h-[350px] bg-emerald-300/[.05] -bottom-32 left-1/3" style="animation-delay:-8s"></div>
+<div class="top-nav">
+    <a href="{{ route('landing') }}" class="back-home">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>Kembali ke Beranda</span>
+    </a>
+</div>
 
-    <!-- Particles container -->
-    <div id="particles" class="fixed inset-0 pointer-events-none z-0"></div>
+<form class="card" id="card" action="{{ route('login') }}" method="POST">
+    @csrf
+    <div class="cube" aria-hidden="true"><i>A</i><i>A</i><i>A</i><i>A</i></div>
+    <h1>Algrow Capital</h1>
+    <p class="sub">Welcome back. Sign in to your account.</p>
 
-    <!-- Main -->
-    <div class="relative z-10 min-h-[100dvh] flex flex-col justify-center px-4 py-6 sm:p-8">
-        <div class="w-full max-w-[420px] mx-auto my-auto">
+    @if(session('success'))
+        <div class="alert alert-ok" role="status">{{ session('success') }}</div>
+    @endif
 
-            <!-- Animated border wrapper -->
-            <div class="card-border rounded-[28px] sm:rounded-[34px] p-[2px] entrance" style="animation-delay:.1s">
-                <!-- Inner card -->
-                <div class="relative z-10 rounded-[26px] sm:rounded-[32px] bg-surface/90 backdrop-blur-xl px-5 py-8 sm:px-9 sm:py-10 shadow-[0_32px_80px_rgba(0,0,0,.5)]">
+    @if($errors->any())
+        <div class="alert alert-err" role="alert">{{ $errors->first() }}</div>
+    @endif
 
-                    <!-- Logo -->
-                    <div class="text-center mb-9 entrance" style="animation-delay:.25s">
-                        <div class="w-[72px] h-[72px] mx-auto rounded-2xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 flex items-center justify-center logo-ring mb-5 rotate-3 hover:rotate-0 transition-transform duration-500">
-                            <span class="text-[28px] font-extrabold text-white tracking-tight">A</span>
-                        </div>
-
-                        <h1 class="text-[28px] font-extrabold tracking-tight">
-                            <span class="bg-gradient-to-r from-emerald-200 via-accent to-teal-400 bg-clip-text text-transparent">
-                                Algrow Capital
-                            </span>
-                        </h1>
-
-                        <p class="text-slate-400 mt-2.5 text-[13px] font-medium tracking-wide">
-                            Welcome back. Sign in to your account.
-                        </p>
-                    </div>
-
-                    <!-- Success -->
-                    @if(session('success'))
-                        <div class="mb-5 entrance" style="animation-delay:.3s">
-                            <div class="flex items-start gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-500/[.08] backdrop-blur px-4 py-3.5 text-emerald-300 text-[13px] font-medium">
-                                <svg class="w-5 h-5 mt-0.5 flex-shrink-0 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                {{ session('success') }}
-                            </div>
-                        </div>
-                    @endif
-
-                    <!-- Error -->
-                    @if($errors->any())
-                        <div class="mb-5 entrance" style="animation-delay:.3s">
-                            <div class="flex items-start gap-3 rounded-2xl border border-red-400/15 bg-red-500/[.08] backdrop-blur px-4 py-3.5 text-red-300 text-[13px] font-medium">
-                                <svg class="w-5 h-5 mt-0.5 flex-shrink-0 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
-                                </svg>
-                                {{ $errors->first() }}
-                            </div>
-                        </div>
-                    @endif
-
-                    <!-- Form -->
-                    <form action="{{ route('login') }}" method="POST" class="space-y-5">
-                        @csrf
-
-                        <!-- Username -->
-                        <div class="float-group entrance" style="animation-delay:.35s">
-                            <input type="text"
-                                   name="username"
-                                   value="{{ old('username') }}"
-                                   placeholder=" "
-                                   class="w-full h-[58px] rounded-2xl bg-white/[.04] border border-white/[.08] pl-[48px] pr-12 text-white text-base outline-none focus:border-accent/50 focus:bg-white/[.06] focus:shadow-[0_0_0_4px_rgba(52,211,153,.1)] transition-all"
-                                   required autofocus>
-                            <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-4 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-slate-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0"/>
-                            </svg>
-                            <label>Username / Email</label>
-                        </div>
-
-                        <!-- Password -->
-                        <div class="float-group entrance" style="animation-delay:.42s">
-                            <input type="password"
-                                   id="password"
-                                   name="password"
-                                   placeholder=" "
-                                   class="w-full h-[58px] rounded-2xl bg-white/[.04] border border-white/[.08] pl-[48px] pr-12 text-white text-base outline-none focus:border-accent/50 focus:bg-white/[.06] focus:shadow-[0_0_0_4px_rgba(52,211,153,.1)] transition-all"
-                                   required>
-                            <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-4 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-slate-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
-                            </svg>
-                            <label>Password</label>
-
-                            <button type="button"
-                                    onclick="togglePassword()"
-                                    class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-accent transition-colors p-0.5">
-                                <svg id="eyeOpen" xmlns="http://www.w3.org/2000/svg" class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                </svg>
-                                <svg id="eyeClosed" xmlns="http://www.w3.org/2000/svg" class="h-[18px] w-[18px] hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/>
-                                </svg>
-                            </button>
-                        </div>
-
-                        <!-- Remember / Forgot -->
-                        <div class="flex items-center justify-between entrance" style="animation-delay:.48s">
-                            <label class="flex items-center gap-2.5 text-slate-400 text-[13px] font-medium cursor-pointer select-none">
-                                <input type="checkbox" name="remember" class="chk-custom">
-                                Remember me
-                            </label>
-                            <a href="{{ route('password.request') }}" class="text-accent/80 hover:text-accent text-[13px] font-semibold transition-colors">
-                                Forgot password?
-                            </a>
-                        </div>
-
-                        <!-- Submit -->
-                        <div class="entrance" style="animation-delay:.54s">
-                            <button type="submit"
-                                    class="btn-shimmer w-full h-[58px] rounded-2xl bg-gradient-to-r from-emerald-500 via-emerald-500 to-teal-500 text-white font-bold text-base tracking-wide shadow-lg shadow-emerald-600/25 hover:shadow-emerald-500/40 hover:scale-[1.015] active:scale-[.985] transition-all duration-200">
-                                Sign In
-                            </button>
-                        </div>
-                    </form>
-
-                    <!-- Divider -->
-                    <div class="flex items-center gap-4 my-6 entrance" style="animation-delay:.6s">
-                        <div class="flex-1 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
-                        <span class="text-[11px] text-slate-500 font-semibold uppercase tracking-widest">or</span>
-                        <div class="flex-1 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
-                    </div>
-
-                    <!-- Sign up link -->
-                    <p class="text-center text-slate-400 text-[13px] font-medium entrance" style="animation-delay:.66s">
-                        New to Algrow Capital?
-                        <a href="{{ route('register') }}" class="text-accent hover:text-emerald-200 font-bold transition-colors">
-                            Create account
-                        </a>
-                    </p>
-                </div>
-            </div>
-
-            <!-- Footer -->
-            <p class="text-center text-slate-600 text-[11px] mt-6 font-medium tracking-wide entrance" style="animation-delay:.72s">
-                &copy; 2025 Algrow Capital. All rights reserved.
-            </p>
-        </div>
+    <div class="f">
+        <input type="text"
+               name="username"
+               value="{{ old('username') }}"
+               placeholder="Username / Email"
+               aria-label="Username atau email"
+               autocomplete="username"
+               required
+               autofocus>
     </div>
 
-    <script>
-        // ── Toggle password visibility ──
-        function togglePassword() {
-            const input = document.getElementById('password');
-            const open = document.getElementById('eyeOpen');
-            const closed = document.getElementById('eyeClosed');
-            input.type = input.type === 'password' ? 'text' : 'password';
-            open.classList.toggle('hidden');
-            closed.classList.toggle('hidden');
-        }
+    <div class="f">
+        <input type="password"
+               id="pw"
+               name="password"
+               placeholder="Password"
+               aria-label="Password"
+               autocomplete="current-password"
+               required>
+        <button class="eye" type="button" id="eye">Lihat</button>
+    </div>
 
-        // ── Icon color on focus ──
-        document.querySelectorAll('.float-group input').forEach(input => {
-            const icon = input.parentElement.querySelector('svg:first-child');
-            if (icon) {
-                input.addEventListener('focus', () => icon.classList.replace('text-slate-500', 'text-accent'));
-                input.addEventListener('blur', () => icon.classList.replace('text-accent', 'text-slate-500'));
-            }
-        });
+    <div class="opt">
+        <label><input type="checkbox" name="remember"> Remember me</label>
+        <a href="{{ route('password.request') }}">Forgot password?</a>
+    </div>
 
-        // ── Particles (Optimized) ──
-        (function createParticles() {
-            const container = document.getElementById('particles');
-            const count = 12; // Reduced count
-            for (let i = 0; i < count; i++) {
-                const p = document.createElement('div');
-                p.classList.add('particle');
-                const size = Math.random() * 4 + 2;
-                const left = Math.random() * 100;
-                const delay = Math.random() * 12;
-                const duration = Math.random() * 10 + 12;
-                const opacity = Math.random() * 0.3 + 0.1;
-                p.style.cssText = `
-                    width:${size}px; height:${size}px;
-                    left:${left}%; bottom:-10px;
-                    background: rgba(52,211,153,${opacity});
-                    animation-delay:${delay}s;
-                    animation-duration:${duration}s;
-                `; // Removed heavy box-shadow
-                container.appendChild(p);
-            }
-        })();
-    </script>
+    <button class="go" type="submit">Sign In</button>
+
+    <div class="or">OR</div>
+    <p class="new">New to Algrow Capital? <a href="{{ route('register') }}">Create account</a></p>
+</form>
+
+<footer class="foot-copy">&copy; {{ date('Y') }} Algrow Capital. All rights reserved.</footer>
+<div class="tape" aria-hidden="true"><div id="tape"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+// Ticker tape
+const tk=['BBCA','BBRI','TLKM','ASII','BMRI','ANTM','GOTO','UNVR','ICBP','ADRO','INDF','PGAS'];
+const h=tk.map(t=>{const v=(Math.random()*6-2).toFixed(2);return '<span>'+t+' <b class="'+(v>=0?'up':'dn')+'">'+(v>=0?'▲ +':'▼ ')+v.replace('.',',')+'%</b></span>'}).join('');
+document.getElementById('tape').innerHTML=h+h;
+
+// Password toggle
+document.getElementById('eye').onclick=function(){
+    const p=document.getElementById('pw'),s=p.type==='password';
+    p.type=s?'text':'password';
+    this.textContent=s?'Tutup':'Lihat';
+};
+
+// 3D Candlestick & Coins Scene
+const cv=document.getElementById('c'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+r.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene();sc.fog=new THREE.Fog(0x021a12,10,38);
+const cam=new THREE.PerspectiveCamera(50,1,.1,100);
+sc.add(new THREE.AmbientLight(0xffffff,.5));
+const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(5,10,6);sc.add(dl);
+const grid=new THREE.GridHelper(80,80,0x2fd3a0,0x0f4a35);grid.material.transparent=true;grid.material.opacity=.35;sc.add(grid);
+
+const upM=new THREE.MeshStandardMaterial({color:0x2fd3a0,roughness:.35,metalness:.3,emissive:0x0a4a35}),
+      dnM=new THREE.MeshStandardMaterial({color:0xe07a6a,roughness:.35,metalness:.3,emissive:0x3a120c});
+const wickG=new THREE.CylinderGeometry(.04,.04,1,6),bodyG=new THREE.BoxGeometry(.5,1,.5);
+const rows=[];
+for(let row=0;row<3;row++){
+    let p=2;const g=new THREE.Group();g.position.set(0,0,-4-row*6);
+    for(let i=0;i<44;i++){
+        const o=p,c=Math.max(.6,p+(Math.random()-.42)*1),hi=Math.max(o,c)+Math.random()*.6,lo=Math.max(.05,Math.min(o,c)-Math.random()*.6);p=c;
+        const m=c>=o?upM:dnM,b=new THREE.Mesh(bodyG,m),w=new THREE.Mesh(wickG,m);
+        b.scale.y=Math.max(.08,Math.abs(c-o));b.position.set(i*.9,(o+c)/2,0);
+        w.scale.y=hi-lo;w.position.set(i*.9,(hi+lo)/2,0);
+        g.add(b,w);
+    }
+    g.userData.len=44*.9;sc.add(g);rows.push(g);
+}
+
+const pts=[];for(let i=0;i<60;i++)pts.push(new THREE.Vector3(-26+i*.9,1+i*.12+Math.sin(i*.5)*.6,-1));
+const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),300,.05,8),new THREE.MeshBasicMaterial({color:0xd9b35b}));sc.add(line);
+
+const coins=[];
+for(let i=0;i<14;i++){
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.07,32),new THREE.MeshStandardMaterial({color:0xd9b35b,metalness:.85,roughness:.25}));
+    c.position.set((Math.random()-.5)*24,1.5+Math.random()*7,-2-Math.random()*10);
+    c.rotation.x=Math.PI/2;c.userData.s=Math.random()*6;sc.add(c);coins.push(c);
+}
+
+const card=document.getElementById('card');
+let mx=0,my=0,camZ=14;
+addEventListener('pointermove',e=>{
+    mx=e.clientX/innerWidth-.5;
+    my=e.clientY/innerHeight-.5;
+    if(innerWidth>768){
+        card.style.setProperty('--ry',mx*12+'deg');
+        card.style.setProperty('--rx',-my*12+'deg');
+    }
+});
+
+function sz(){
+    r.setSize(innerWidth,innerHeight,false);
+    cam.aspect=innerWidth/innerHeight;
+    camZ=cam.aspect<1?18:14;
+    cam.position.z=camZ;
+    cam.updateProjectionMatrix();
+}
+addEventListener('resize',sz);sz();
+
+const red=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now();
+(function loop(n){
+    const t=(n-t0)/1000;
+    rows.forEach((g,i)=>{const sp=red?0:(.6+i*.25);g.position.x=-((t*sp)%g.userData.len)-8+(i%2)*4});
+    coins.forEach(c=>{c.rotation.z=t*1.5+c.userData.s;if(!red)c.position.y+=Math.sin(t+c.userData.s)*.004});
+    cam.position.x+=(mx*3-cam.position.x)*.05;
+    cam.position.y+=((4-my*2)-cam.position.y)*.05;
+    cam.position.z=camZ;
+    cam.lookAt(0,2.5,-6);
+    r.render(sc,cam);
+    requestAnimationFrame(loop);
+})(t0);
+})();
+</script>
 </body>
 </html>
