@@ -727,21 +727,8 @@ class IpoController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    public function tickerLive($ticker)
+    public function tickerLive(Request $request, $ticker)
     {
-        /*
-        // ORIGINAL PYTHON SCRIPT LOGIC (KEPT FOR FUTURE REFERENCE)
-        // Note: Vercel Serverless PHP doesn't support Python out of the box.
-        $scriptPath = base_path('scripts/ticker_live.py');
-        $escapedTicker = escapeshellarg($ticker);
-        $command = "python \"{$scriptPath}\" {$escapedTicker}";
-        
-        $output = shell_exec($command);
-        $result = json_decode($output, true);
-        
-        return response()->json($result);
-        */
-
         $cleanTicker = strtoupper(trim($ticker));
         if (!str_ends_with($cleanTicker, '.JK') && $cleanTicker !== '^JKSE') {
             $fullTicker = "{$cleanTicker}.JK";
@@ -749,9 +736,20 @@ class IpoController extends Controller
             $fullTicker = $cleanTicker;
         }
 
+        $rangeMap = [
+            '1mo' => ['range' => '1mo', 'interval' => '1d'],
+            '3mo' => ['range' => '3mo', 'interval' => '1d'],
+            '1y'  => ['range' => '1y',  'interval' => '1wk'],
+            '5y'  => ['range' => '5y',  'interval' => '1mo'],
+            'max' => ['range' => 'max', 'interval' => '1mo'],
+        ];
+        $reqRange = $request->query('range');
+        $yfRange = $rangeMap[$reqRange]['range'] ?? '2d';
+        $yfInterval = $rangeMap[$reqRange]['interval'] ?? '1m';
+
         try {
-            $url = "https://query1.finance.yahoo.com/v8/finance/chart/{$fullTicker}?interval=1m&range=2d";
-            $response = \Illuminate\Support\Facades\Http::get($url);
+            $url = "https://query1.finance.yahoo.com/v8/finance/chart/{$fullTicker}?interval={$yfInterval}&range={$yfRange}";
+            $response = \Illuminate\Support\Facades\Http::timeout(8)->get($url);
             
             if (!$response->successful()) {
                 return response()->json(["error" => "No data found for {$fullTicker}", "status" => "error"]);
@@ -764,24 +762,43 @@ class IpoController extends Controller
                 return response()->json(["error" => "No data found for {$fullTicker}", "status" => "error"]);
             }
 
-            $closes = array_filter($result['indicators']['quote'][0]['close'], function($val) { return $val !== null; });
+            $closes = array_values(array_filter($result['indicators']['quote'][0]['close'], function($val) {
+                return $val !== null;
+            }));
             if (empty($closes)) {
                 return response()->json(["error" => "No data found for {$fullTicker}", "status" => "error"]);
             }
 
             $currentPrice = end($closes);
-            $prevClose = $result['meta']['chartPreviousClose'] ?? $currentPrice;
+            $prevClose = $reqRange
+                ? $closes[0]
+                : ($result['meta']['chartPreviousClose'] ?? $currentPrice);
             
             $change = $currentPrice - $prevClose;
             $changePct = $prevClose != 0 ? ($change / $prevClose) * 100 : 0;
+
+            // Downsample closes to at most 30 points for crisp 3D bar rendering
+            $maxBars = 30;
+            $count = count($closes);
+            $series = [];
+            if ($count <= $maxBars) {
+                $series = array_map(fn($v) => round($v, 2), $closes);
+            } else {
+                for ($i = 0; $i < $maxBars; $i++) {
+                    $idx = (int) floor($i * ($count - 1) / ($maxBars - 1));
+                    $series[] = round($closes[$idx], 2);
+                }
+            }
 
             return response()->json([
                 "symbol" => $fullTicker,
                 "current_price" => round($currentPrice, 2),
                 "change" => round($change, 2),
                 "change_pct" => round($changePct, 2),
+                "series" => $series,
+                "range" => $yfRange,
                 "status" => "success",
-                "last_update" => date("H:M:S")
+                "last_update" => date("H:i:s")
             ]);
 
         } catch (\Exception $e) {
