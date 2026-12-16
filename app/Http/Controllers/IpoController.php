@@ -747,9 +747,15 @@ class IpoController extends Controller
         $yfRange = $rangeMap[$reqRange]['range'] ?? '2d';
         $yfInterval = $rangeMap[$reqRange]['interval'] ?? '1m';
 
+        $cacheKey = 'ticker_live_' . md5("{$fullTicker}_{$yfRange}_{$yfInterval}");
+        $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+        if ($cached !== null) {
+            return response()->json($cached);
+        }
+
         try {
             $url = "https://query1.finance.yahoo.com/v8/finance/chart/{$fullTicker}?interval={$yfInterval}&range={$yfRange}";
-            $response = \Illuminate\Support\Facades\Http::timeout(8)->get($url);
+            $response = \Illuminate\Support\Facades\Http::timeout(4)->get($url);
             
             if (!$response->successful()) {
                 return response()->json(["error" => "No data found for {$fullTicker}", "status" => "error"]);
@@ -790,7 +796,7 @@ class IpoController extends Controller
                 }
             }
 
-            return response()->json([
+            $payload = [
                 "symbol" => $fullTicker,
                 "current_price" => round($currentPrice, 2),
                 "change" => round($change, 2),
@@ -799,7 +805,10 @@ class IpoController extends Controller
                 "range" => $yfRange,
                 "status" => "success",
                 "last_update" => date("H:i:s")
-            ]);
+            ];
+            \Illuminate\Support\Facades\Cache::put($cacheKey, $payload, 180);
+
+            return response()->json($payload);
 
         } catch (\Exception $e) {
             return response()->json(["error" => $e->getMessage(), "status" => "error"]);

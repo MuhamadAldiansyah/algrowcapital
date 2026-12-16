@@ -14,30 +14,21 @@ class DashboardController extends Controller
     public function index()
     {
         $user = \Illuminate\Support\Facades\Auth::user();
-        
+
         if ($user->role === 'investor') {
-            $investors = Investor::with(['fundings.placement.allocation', 'fundings.placement.ipo.sales', 'transactions'])
+            $investors = Investor::with('transactions')
                 ->where('user_id', $user->id)
                 ->get();
             $totalAkun = \App\Models\MitraAccount::whereHas('placements.fundings.investor', function($q) use ($user) {
                 $q->where('user_id', $user->id);
             })->count();
-            $recentTransactions = InvestorTransaction::with('investor')
-                ->whereHas('investor', function($q) use ($user) {
-                    $q->where('user_id', $user->id);
-                })
-                ->latest()->take(8)->get();
         } else {
-            $investorsQuery = Investor::with(['fundings.placement.allocation', 'fundings.placement.ipo.sales', 'transactions']);
+            $investorsQuery = Investor::with('transactions');
             $mitraQuery = MitraAccount::where('status', 'aktif');
-            $recentTransactionsQuery = InvestorTransaction::with('investor')->latest();
-            
+
             if ($user->role !== 'developer') {
                 $investorsQuery->where('tenant_id', $user->tenant_id);
                 $mitraQuery->where('tenant_id', $user->tenant_id);
-                $recentTransactionsQuery->whereHas('investor', function($q) use ($user) {
-                    $q->where('tenant_id', $user->tenant_id);
-                });
             }
 
             if ($user->role === 'admin') {
@@ -52,62 +43,75 @@ class DashboardController extends Controller
 
             $investors = $investorsQuery->get();
             $totalAkun = $mitraQuery->count();
-            $recentTransactions = $recentTransactionsQuery->take(8)->get();
         }
 
-        $totalModal = $investors->sum('total_capital');
-        $totalAvailable = $investors->sum('available_balance');
         $ipoQuery = Ipo::query();
         if ($user->role !== 'developer') {
             $ipoQuery->where('tenant_id', $user->tenant_id);
         }
-        $totalIpo = $ipoQuery->count();
-
-        $ipoSaleQuery = IpoSale::query();
-        if ($user->role !== 'developer') {
-            $ipoSaleQuery->whereHas('ipo', function($q) use ($user) {
-                $q->where('tenant_id', $user->tenant_id);
-            });
-        }
-        $totalNetProfit = $ipoSaleQuery->sum('net_profit');
-        
-        $roi = $totalModal > 0 ? ($totalNetProfit / $totalModal) * 100 : 0;
-
-        // Fetch profit per IPO for charting
-        $ipoProfits = $ipoSaleQuery->with('ipo')->latest()->take(5)->get()->reverse();
-
-        // Active IPOs for tracking
         $allIpos = $ipoQuery->latest()->get();
+        $totalIpo = $allIpos->count();
 
-        // Calculate each investor's actual profit from their recorded PROFIT transactions
+        // Compute investor metrics directly from eager-loaded transactions (0 extra queries)
+        $totalModal = 0;
         $totalInvestorProfit = 0;
-        $investorData = $investors->map(function($investor) use (&$totalInvestorProfit, $user) {
-            $individualProfit = $investor->transactions->where('type', 'PROFIT')->sum('amount');
+        $investorData = $investors->map(function($investor) use (&$totalModal, &$totalInvestorProfit) {
+            $deposits = 0;
+            $profits = 0;
+            $withdrawals = 0;
 
-            $totalInvestorProfit += $individualProfit;
+            foreach ($investor->transactions as $tx) {
+                if ($tx->type === 'DEPOSIT') {
+                    $deposits += $tx->amount;
+                } elseif ($tx->type === 'PROFIT') {
+                    $profits += $tx->amount;
+                } elseif ($tx->type === 'WITHDRAW') {
+                    $withdrawals += $tx->amount;
+                }
+            }
 
-            $totalDeposits = $investor->transactions->where('type', 'DEPOSIT')->sum('amount');
+            $totalModal += ($deposits + $profits) - $withdrawals;
+            $totalInvestorProfit += $profits;
+
             return [
                 'name' => $investor->name,
-                'capital' => $totalDeposits > 0 ? $totalDeposits : 1, // Prevent division by zero
-                'available' => $investor->available_balance,
-                'profit' => $individualProfit
+                'capital' => $deposits > 0 ? $deposits : 1,
+                'available' => 0,
+                'profit' => $profits
             ];
         });
 
         $roi = $totalModal > 0 ? ($totalInvestorProfit / $totalModal) * 100 : 0;
 
-        // Fetch completed IPOs and calculate their gross & net profit
-        $completedIposData = $allIpos->filter(function($ipo) {
-            return $ipo->profit_distributed_at !== null;
-        })->map(function($ipo) {
-            $grossProfit = \App\Models\IpoSale::where('ipo_id', $ipo->id)->sum('net_profit');
-            $netProfit = \App\Models\InvestorTransaction::where('type', 'PROFIT')
-                            ->where('description', 'like', "Profit Saham {$ipo->code}%")
-                            ->whereHas('investor', function($q) use ($ipo) {
-                                $q->where('tenant_id', $ipo->tenant_id);
-                            })
-                            ->sum('amount');
+        // Batch completed IPO profit calculations (2 queries total instead of 2*N)
+        $completedIpos = $allIpos->filter(fn($ipo) => $ipo->profit_distributed_at !== null);
+        $completedIds = $completedIpos->pluck('id');
+
+        $grossByIpo = $completedIds->isNotEmpty()
+            ? IpoSale::whereIn('ipo_id', $completedIds)
+                ->selectRaw('ipo_id, SUM(net_profit) as total')
+                ->groupBy('ipo_id')
+                ->pluck('total', 'ipo_id')
+            : collect();
+
+        $profitTxList = $completedIds->isNotEmpty()
+            ? InvestorTransaction::where('type', 'PROFIT')
+                ->where('description', 'like', 'Profit Saham %')
+                ->with('investor:id,tenant_id')
+                ->get(['investor_id', 'description', 'amount'])
+            : collect();
+
+        $completedIposData = $completedIpos->map(function($ipo) use ($grossByIpo, $profitTxList) {
+            $grossProfit = (float) ($grossByIpo[$ipo->id] ?? 0);
+            $prefix = "Profit Saham {$ipo->code}";
+            $netProfit = $profitTxList->sum(function($tx) use ($ipo, $prefix) {
+                if ($tx->investor && (int) $tx->investor->tenant_id === (int) $ipo->tenant_id
+                    && str_starts_with((string) $tx->description, $prefix)) {
+                    return $tx->amount;
+                }
+                return 0;
+            });
+
             return [
                 'code' => $ipo->code,
                 'name' => $ipo->name,
@@ -119,19 +123,16 @@ class DashboardController extends Controller
         });
 
         // Fetch active IPO codes for TradingView
-        $activeIpoTickers = $allIpos->filter(function($ipo) {
-            return $ipo->step < 4;
-        })->map(function($ipo) {
-            return [
+        $activeIpoTickers = $allIpos->filter(fn($ipo) => $ipo->step < 4)
+            ->map(fn($ipo) => [
                 'proName' => 'IDX:' . strtoupper($ipo->code),
                 'title' => strtoupper($ipo->code)
-            ];
-        });
+            ]);
 
         return view('dashboard', [
             'completedIposData' => $completedIposData,
             'totalModal' => $totalModal,
-            'totalAvailable' => $totalAvailable,
+            'totalAvailable' => $totalModal,
             'totalAkun' => $totalAkun,
             'totalIpo' => $totalIpo,
             'totalProfit' => $totalInvestorProfit,
