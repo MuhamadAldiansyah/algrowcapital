@@ -35,168 +35,265 @@
     </a>
 </div>
 
-<form action="{{ route('ipos.allotment-bulk.store', $ipo) }}" method="POST">
-    @csrf
-
-    <div class="card stat-node border-0 shadow-lg mb-4">
-        <div class="card-header bg-transparent border-bottom border-emerald-900 border-opacity-50 pt-4 pb-3">
-            <h5 class="fw-bold mb-0 text-white ticker-font"><i class="fa-solid fa-boxes-packing me-2 text-emerald-500"></i> INPUT HASIL PENJATAHAN MASAL</h5>
+<div class="card stat-node border-0 shadow-lg mb-4">
+    <div class="card-header bg-transparent border-bottom border-emerald-900 border-opacity-50 pt-4 pb-3">
+        <h5 class="fw-bold mb-0 text-white ticker-font"><i class="fa-solid fa-boxes-packing me-2 text-emerald-500"></i> INPUT HASIL PENJATAHAN MASAL</h5>
+    </div>
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-end mb-4">
+            <input type="hidden" id="global_price" value="{{ $ipo->price }}">
+            <button type="button" id="btnSaveAllotmentJson" class="btn btn-success-custom px-5 py-2 fw-bold shadow-lg rounded-pill hover-glow">
+                <i class="fa-solid fa-save me-2"></i>SIMPAN SEMUA PENJATAHAN
+            </button>
         </div>
-        <div class="card-body p-4">
-            <div class="d-flex justify-content-end mb-4">
-                <input type="hidden" name="final_price_ipo" id="global_price" value="{{ $ipo->price }}">
-                <button type="submit" class="btn btn-success-custom px-5 py-2 fw-bold shadow-lg rounded-pill hover-glow">
-                    <i class="fa-solid fa-save me-2"></i>SIMPAN SEMUA PENJATAHAN
-                </button>
-            </div>
 
-            <!-- Bulk Apply Panel -->
-            <div class="card border border-emerald-900 border-opacity-50 shadow-sm mb-4 bg-emerald-900 bg-opacity-10" style="border-style: dashed !important;">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h6 class="fw-bold mb-0 text-emerald-400 ticker-font"><i class="fa-solid fa-bolt me-2"></i>TANGAN ROBOT (ISI CEPAT)</h6>
-                        <small class="text-emerald-500 opacity-75">Terapkan jatah Lot yang sama ke semua akun mitra</small>
+        <!-- Bulk Apply Panel -->
+        <div class="card border border-emerald-900 border-opacity-50 shadow-sm mb-4 bg-emerald-900 bg-opacity-10" style="border-style: dashed !important;">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0 text-emerald-400 ticker-font"><i class="fa-solid fa-bolt me-2"></i>TANGAN ROBOT (ISI CEPAT)</h6>
+                    <small class="text-emerald-500 opacity-75">Terapkan jatah Lot yang sama ke semua akun mitra</small>
+                </div>
+                <div class="row align-items-end g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-emerald-500">JATAH EST. (LOT)</label>
+                        <div class="input-group">
+                            <input type="number" id="bulk_lot_mini" class="form-control bg-black border-emerald-900 text-white fw-bold ticker-font" placeholder="Contoh: 3" min="0">
+                            <span class="input-group-text bg-emerald-900 bg-opacity-40 text-emerald-400 border-emerald-900 fw-bold">LOT</span>
+                        </div>
                     </div>
-                    <div class="row align-items-end g-3">
-                        <div class="col-md-4">
-                            <label class="form-label small fw-bold text-emerald-500">JATAH EST. (LOT)</label>
-                            <div class="input-group">
-                                <input type="number" id="bulk_lot_mini" class="form-control bg-black border-emerald-900 text-white fw-bold ticker-font" placeholder="Contoh: 3" min="0">
-                                <span class="input-group-text bg-emerald-900 bg-opacity-40 text-emerald-400 border-emerald-900 fw-bold">LOT</span>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <button type="button" id="btn-bulk-apply-lot" class="btn btn-primary-custom fw-bold px-4 rounded-pill shadow-lg w-100 py-2">
-                                TERAPKAN <i class="fa-solid fa-angles-down ms-1"></i>
-                            </button>
-                        </div>
+                    <div class="col-md-3">
+                        <button type="button" id="btn-bulk-apply-lot" class="btn btn-primary-custom fw-bold px-4 rounded-pill shadow-lg w-100 py-2">
+                            TERAPKAN <i class="fa-solid fa-angles-down ms-1"></i>
+                        </button>
                     </div>
                 </div>
             </div>
+        </div>
 
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead class="bg-black bg-opacity-20">
-                        <tr>
-                            <th class="ps-4">AKUN MITRA</th>
-                            <th>MODAL PESANAN</th>
-                            <th style="width: 220px;">JATAH DAPAT (LOT)</th>
-                            <th>TERPAKAI (Rp)</th>
-                            <th class="pe-4 text-end">SISA/REFUND (Rp)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($placements as $index => $placement)
-                        <tr class="placement-row" data-index="{{ $index }}" data-capital="{{ $placement->capital_allocated }}">
-                            <td class="ps-4 py-3">
-                                <input type="hidden" name="allocations[{{ $index }}][placement_id]" value="{{ $placement->id }}">
-                                <div class="fw-bold text-white">{{ strtoupper($placement->mitraAccount->owner_name) }}</div>
-                                <span class="badge bg-black bg-opacity-40 text-emerald-500 border border-emerald-900 border-opacity-30 small fw-normal">{{ strtoupper($placement->mitraAccount->platform) }}</span>
-                            </td>
-                            <td>
-                                <div class="fw-bold text-white small">Rp {{ number_format($placement->capital_allocated, 0, ',', '.') }}</div>
-                            </td>
-                            <td>
-                                <div class="input-group input-group-sm shadow-sm" style="max-width: 180px;">
-                                    <input type="number" 
-                                           name="allocations[{{ $index }}][lot_allocated]" 
-                                           class="form-control lot-input fw-bold bg-black bg-opacity-40 border-emerald-900 text-emerald-400 ticker-font" 
-                                           id="lot_{{ $index }}"
-                                           value="{{ $placement->allocation ? $placement->allocation->lot_allocated : 0 }}" 
-                                           required>
-                                    <span class="input-group-text bg-emerald-900 bg-opacity-20 text-emerald-500 border-emerald-900">LOT</span>
-                                </div>
-                            </td>
-                            <td>
-                                <div class="fw-bold text-danger opacity-75 small" id="used_label_{{ $index }}">Rp 0</div>
-                            </td>
-                            <td class="pe-4 text-end">
-                                <div class="fw-bold ticker-font small text-emerald-400" id="remaining_label_{{ $index }}">Rp 0</div>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="bg-black bg-opacity-20">
+                    <tr>
+                        <th class="ps-4">AKUN MITRA</th>
+                        <th>MODAL PESANAN</th>
+                        <th style="width: 220px;">JATAH DAPAT (LOT)</th>
+                        <th>TERPAKAI (Rp)</th>
+                        <th class="text-end">SISA/REFUND (Rp)</th>
+                        <th class="pe-4 text-end">AKSI</th>
+                    </tr>
+                </thead>
+                <tbody id="allotmentTableBody"></tbody>
+            </table>
         </div>
     </div>
-</form>
+</div>
 
 @section('scripts')
 <script>
-    $(document).ready(function() {
-        function calculateRow(index) {
-            const finalPrice = parseFloat($('#global_price').val()) || 0;
-            const row = $(`.placement-row[data-index="${index}"]`);
-            const capital = parseFloat(row.data('capital')) || 0;
-            const lot = parseFloat($(`#lot_${index}`).val()) || 0;
-            
-            const used = lot * 100 * finalPrice;
-            const remaining = capital - used;
+document.addEventListener('DOMContentLoaded', function() {
+    const placements = @json($placementsJson);
+    const storeUrl = @json(route('ipos.allotment-bulk.store', $ipo));
+    const csrfToken = @json(csrf_token());
+    const finalPriceEl = document.getElementById('global_price');
+    const tbody = document.getElementById('allotmentTableBody');
 
-            $(`#used_label_${index}`).text('Rp ' + used.toLocaleString('id-ID', {minimumFractionDigits: 0, maximumFractionDigits: 0}));
-            $(`#remaining_label_${index}`).text('Rp ' + remaining.toLocaleString('id-ID', {minimumFractionDigits: 0, maximumFractionDigits: 0}));
-            
-            if(remaining < 0) {
-                $(`#remaining_label_${index}`).addClass('text-danger').removeClass('text-emerald-400');
-            } else {
-                $(`#remaining_label_${index}`).addClass('text-emerald-400').removeClass('text-danger');
+    function esc(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function fmtId(num) {
+        return Math.round(Number(num) || 0).toLocaleString('id-ID');
+    }
+
+    function renderRows() {
+        const finalPrice = parseFloat(finalPriceEl.value) || 0;
+        let html = '';
+        for (let i = 0; i < placements.length; i++) {
+            const p = placements[i];
+            const used = (Number(p.lot_allocated) || 0) * 100 * finalPrice;
+            const remaining = (Number(p.capital_allocated) || 0) - used;
+            const remClass = remaining < 0 ? 'text-danger' : 'text-emerald-400';
+
+            html += `
+                <tr class="placement-row" data-idx="${i}">
+                    <td class="ps-4 py-3">
+                        <div class="fw-bold text-white">${esc(p.owner_name)}</div>
+                        <span class="badge bg-black bg-opacity-40 text-emerald-500 border border-emerald-900 border-opacity-30 small fw-normal">${esc(p.platform)}</span>
+                    </td>
+                    <td>
+                        <div class="fw-bold text-white small">Rp ${fmtId(p.capital_allocated)}</div>
+                    </td>
+                    <td>
+                        <div class="input-group input-group-sm shadow-sm" style="max-width: 180px;">
+                            <input type="number" class="form-control lot-input fw-bold bg-black bg-opacity-40 border-emerald-900 text-emerald-400 ticker-font" data-idx="${i}" value="${p.lot_allocated}" min="0" required>
+                            <span class="input-group-text bg-emerald-900 bg-opacity-20 text-emerald-500 border-emerald-900">LOT</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="fw-bold text-danger opacity-75 small used-label">Rp ${fmtId(used)}</div>
+                    </td>
+                    <td class="text-end">
+                        <div class="fw-bold ticker-font small ${remClass} remaining-label">Rp ${fmtId(remaining)}</div>
+                    </td>
+                    <td class="pe-4 text-end">
+                        <button type="button" class="btn btn-sm btn-outline-success px-3 rounded-pill btn-save-row" data-idx="${i}" title="Simpan Baris Ini Saja (JSON)">
+                            <i class="fa-solid fa-check"></i>
+                        </button>
+                    </td>
+                </tr>`;
+        }
+        tbody.innerHTML = html;
+    }
+
+    tbody.addEventListener('input', e => {
+        if (!e.target.classList.contains('lot-input')) return;
+        const idx = Number(e.target.dataset.idx);
+        const p = placements[idx];
+        if (!p) return;
+
+        const lot = Math.max(0, Math.floor(Number(e.target.value) || 0));
+        p.lot_allocated = lot;
+        const finalPrice = parseFloat(finalPriceEl.value) || 0;
+        const used = lot * 100 * finalPrice;
+        const remaining = (Number(p.capital_allocated) || 0) - used;
+
+        const tr = e.target.closest('tr');
+        tr.querySelector('.used-label').textContent = `Rp ${fmtId(used)}`;
+        const remEl = tr.querySelector('.remaining-label');
+        remEl.textContent = `Rp ${fmtId(remaining)}`;
+        remEl.classList.toggle('text-danger', remaining < 0);
+        remEl.classList.toggle('text-emerald-400', remaining >= 0);
+    });
+
+    tbody.addEventListener('click', async e => {
+        const btn = e.target.closest('.btn-save-row');
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        const p = placements[idx];
+        if (!p) return;
+
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+        try {
+            const res = await fetch(storeUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({
+                    final_price_ipo: parseFloat(finalPriceEl.value) || 0,
+                    allocations: [{
+                        placement_id: p.placement_id,
+                        lot_allocated: Number(p.lot_allocated) || 0
+                    }]
+                })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menyimpan baris.');
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+            btn.className = 'btn btn-sm btn-success text-white px-3 rounded-pill btn-save-row';
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `${p.owner_name} tersimpan!`, showConfirmButton: false, timer: 1600, background: '#05160c', color: '#fff' });
+            }
+        } catch (err) {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'error', title: 'Gagal!', text: err.message, background: '#05160c', color: '#fff' });
             }
         }
-
-        // Init calculations
-        $('.placement-row').each(function() {
-            calculateRow($(this).data('index'));
-        });
-
-        // Event listeners
-        $('.lot-input, #global_price').on('input', function() {
-            $('.placement-row').each(function() {
-                calculateRow($(this).data('index'));
-            });
-        });
-
-        // Bulk Apply Tangan Robot
-        $('#btn-bulk-apply-lot').on('click', function() {
-            const bulkLot = $('#bulk_lot_mini').val();
-            if (bulkLot !== '') {
-                let appliedCount = 0;
-                let skippedCount = 0;
-
-                $('.lot-input').each(function() {
-                    const currentValue = $(this).val();
-                    // Hanya terapkan jika masih 0 atau kosong (belum diisi mitra)
-                    if (currentValue === '' || currentValue === '0' || parseFloat(currentValue) === 0) {
-                        $(this).val(bulkLot);
-                        appliedCount++;
-                    } else {
-                        skippedCount++;
-                    }
-                });
-                
-                // Recalculate all rows
-                $('.placement-row').each(function() {
-                    calculateRow($(this).data('index'));
-                });
-
-                // Sweetalert if available
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Tangan Robot Bekerja!',
-                        text: `Jatah ${bulkLot} LOT berhasil diterapkan ke ${appliedCount} akun. ${skippedCount} akun dilewati karena sudah terisi.`,
-                        timer: 2500,
-                        showConfirmButton: false,
-                        background: '#198754',
-                        color: '#fff',
-                        iconColor: '#fff',
-                    });
-                } else {
-                    alert(`Jatah ${bulkLot} LOT berhasil diterapkan ke ${appliedCount} akun. ${skippedCount} akun dilewati.`);
-                }
-            }
-        });
     });
+
+    document.getElementById('btn-bulk-apply-lot').addEventListener('click', () => {
+        const bulkVal = document.getElementById('bulk_lot_mini').value;
+        if (bulkVal === '') return;
+        const bulkLot = Math.max(0, Math.floor(Number(bulkVal) || 0));
+        let appliedCount = 0;
+        let skippedCount = 0;
+
+        for (let i = 0; i < placements.length; i++) {
+            if ((Number(placements[i].lot_allocated) || 0) === 0) {
+                placements[i].lot_allocated = bulkLot;
+                appliedCount++;
+            } else {
+                skippedCount++;
+            }
+        }
+        renderRows();
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'success',
+                title: 'Tangan Robot Bekerja!',
+                text: `Jatah ${bulkLot} LOT berhasil diterapkan ke ${appliedCount} akun. ${skippedCount} akun dilewati karena sudah terisi.`,
+                timer: 2000,
+                showConfirmButton: false,
+                background: '#198754',
+                color: '#fff',
+                iconColor: '#fff',
+            });
+        }
+    });
+
+    document.getElementById('btnSaveAllotmentJson').addEventListener('click', async function() {
+        const btn = this;
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> MENYIMPAN JSON...';
+
+        const payload = {
+            final_price_ipo: parseFloat(finalPriceEl.value) || 0,
+            allocations: placements.map(p => ({
+                placement_id: p.placement_id,
+                lot_allocated: Number(p.lot_allocated) || 0
+            }))
+        };
+
+        try {
+            const res = await fetch(storeUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menyimpan penjatahan.');
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil!',
+                text: data.message,
+                timer: 1300,
+                showConfirmButton: false,
+                background: '#05160c',
+                color: '#fff'
+            }).then(() => {
+                window.location.href = data.redirect;
+            });
+        } catch (err) {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+            Swal.fire({ icon: 'error', title: 'Gagal!', text: err.message, background: '#05160c', color: '#fff' });
+        }
+    });
+
+    renderRows();
+});
 </script>
 @endsection
 @endsection

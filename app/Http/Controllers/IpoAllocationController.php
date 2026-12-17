@@ -75,8 +75,19 @@ class IpoAllocationController extends Controller
      */
     public function bulkCreate(\App\Models\Ipo $ipo)
     {
-        $placements = $ipo->placements()->with('mitraAccount', 'allocation')->get();
-        return view('ipo-allocations.bulk', compact('ipo', 'placements'));
+        $placements = $ipo->placements()
+            ->with(['mitraAccount:id,owner_name,platform', 'allocation'])
+            ->get();
+
+        $placementsJson = $placements->map(fn($p) => [
+            'placement_id' => $p->id,
+            'owner_name' => strtoupper($p->mitraAccount?->owner_name ?? '-'),
+            'platform' => strtoupper($p->mitraAccount?->platform ?? '-'),
+            'capital_allocated' => (float) $p->capital_allocated,
+            'lot_allocated' => $p->allocation ? (int) $p->allocation->lot_allocated : 0,
+        ])->values()->all();
+
+        return view('ipo-allocations.bulk', compact('ipo', 'placementsJson'));
     }
 
     /**
@@ -181,6 +192,14 @@ class IpoAllocationController extends Controller
                 }
             }
         });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Seluruh hasil penjatahan berhasil disimpan. Sisa modal otomatis dikembalikan ke saldo investor.',
+                'redirect' => route('ipos.show', $ipo),
+            ]);
+        }
 
         return redirect()->route('ipos.show', $ipo)->with('success', 'Seluruh hasil penjatahan berhasil disimpan. Sisa modal otomatis dikembalikan ke saldo investor.');
     }

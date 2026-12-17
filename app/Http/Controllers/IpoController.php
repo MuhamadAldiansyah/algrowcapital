@@ -87,23 +87,24 @@ class IpoController extends Controller
     public function show(Ipo $ipo)
     {
         $placements = $ipo->placements()
-            ->with(['mitraAccount', 'fundings.investor', 'allocation', 'sale'])
+            ->with(['mitraAccount:id,owner_name,platform', 'fundings.investor:id,name', 'allocation', 'sale'])
             ->get();
-            
-        // For the placement UI merged in show
-        $accounts = MitraAccount::where('status', 'aktif')
-                    ->whereHas('placements', function($q) use ($ipo) {
-                        $q->where('ipo_id', $ipo->id);
-                    })->get();
 
-        $investors = \App\Models\Investor::all();
+        // Bind already-loaded placements so $ipo->step / status_label / status_color run 0 extra queries
+        $ipo->setRelation('placements', $placements);
+        $ipoStep = $ipo->step;
+
+        $activeMitras = MitraAccount::where('status', 'aktif')
+            ->orderBy('owner_name')
+            ->get(['id', 'owner_name', 'platform']);
+
+        $investors = \App\Models\Investor::orderBy('name')->get(['id', 'name']);
         $balances = \App\Models\Investor::availableBalancesFor($investors->pluck('id')->all());
 
-        // Pre-compute available balance in batch to prevent N+1 query explosion
         foreach ($investors as $investor) {
             $investor->computed_balance = $balances[$investor->id] ?? 0;
         }
-        
+
         // Calculate current total allocated in THIS IPO per investor (for global tracking)
         $totalsByInvestor = \App\Models\InvestorFunding::whereHas('placement', function($q) use ($ipo) {
             $q->where('ipo_id', $ipo->id);
@@ -111,7 +112,77 @@ class IpoController extends Controller
           ->selectRaw('investor_id, sum(amount_funded) as total')
           ->pluck('total', 'investor_id');
 
-        return view('ipos.show', compact('ipo', 'placements', 'accounts', 'investors', 'totalsByInvestor'));
+        $unitPrice = (float) $ipo->price * 100;
+
+        $placementsJson = $placements->map(function($p) use ($unitPrice) {
+            $firstFunding = $p->fundings->first();
+            $lot = ($firstFunding && $firstFunding->amount_funded > 0 && $unitPrice > 0)
+                ? (int) floor($firstFunding->amount_funded / $unitPrice)
+                : 0;
+
+            return [
+                'id' => $p->id,
+                'account_id' => $p->mitra_account_id,
+                'owner_name' => strtoupper($p->mitraAccount?->owner_name ?? '-'),
+                'platform' => strtoupper($p->mitraAccount?->platform ?? '-'),
+                'capital_allocated' => (float) $p->capital_allocated,
+                'est_lot' => (int) $p->est_lot,
+                'investor_id' => $firstFunding ? $firstFunding->investor_id : null,
+                'amount_funded' => $firstFunding ? (float) $firstFunding->amount_funded : 0,
+                'share_pct' => $firstFunding ? (float) $firstFunding->share_pct : 50,
+                'lot' => $lot,
+                'fundings' => $p->fundings->map(function($f) use ($p) {
+                    $investorProfit = 0;
+                    if ($p->sale && $p->sale->net_profit != 0 && $p->capital_allocated > 0) {
+                        $shareOfNet = ($f->amount_funded / $p->capital_allocated) * $p->sale->net_profit;
+                        $investorProfit = $shareOfNet * ($f->share_pct / 100);
+                    }
+                    return [
+                        'investor_id' => $f->investor_id,
+                        'investor_name' => strtoupper($f->investor?->name ?? '-'),
+                        'amount_funded' => (float) $f->amount_funded,
+                        'share_pct' => (float) $f->share_pct,
+                        'profit' => (float) $investorProfit,
+                    ];
+                })->values()->all(),
+                'allocation' => $p->allocation ? [
+                    'lot_allocated' => (int) $p->allocation->lot_allocated,
+                    'total_used' => (float) $p->allocation->total_used,
+                    'remaining_capital' => (float) $p->allocation->remaining_capital,
+                ] : null,
+                'sale' => $p->sale ? [
+                    'sell_price' => (float) $p->sale->sell_price,
+                    'total_return' => (float) $p->sale->total_return,
+                    'net_profit' => (float) $p->sale->net_profit,
+                ] : null,
+                'allocation_url' => route('ipo-allocations.create', $p),
+                'sale_url' => route('ipo-sales.create', $p->ipo_id),
+                'kick_url' => route('ipos.destroy-row-placement', ['ipo' => $p->ipo_id, 'account' => $p->mitra_account_id]),
+            ];
+        })->values()->all();
+
+        $investorsJson = $investors->map(fn($inv) => [
+            'id' => $inv->id,
+            'name' => strtoupper($inv->name),
+            'balance' => (float) $inv->computed_balance,
+        ])->values()->all();
+
+        $activeMitrasJson = $activeMitras->map(fn($m) => [
+            'id' => $m->id,
+            'name' => $m->owner_name,
+        ])->values()->all();
+
+        return view('ipos.show', compact(
+            'ipo',
+            'ipoStep',
+            'placements',
+            'investors',
+            'totalsByInvestor',
+            'activeMitras',
+            'placementsJson',
+            'investorsJson',
+            'activeMitrasJson'
+        ));
     }
 
     public function edit(Ipo $ipo)
@@ -226,6 +297,14 @@ class IpoController extends Controller
             }
         });
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Pilihan Mitra berhasil diperbarui.',
+                'redirect' => route('ipos.show', $ipo),
+            ]);
+        }
+
         return redirect()->route('ipos.show', $ipo)->with('success', 'Pilihan Mitra berhasil diperbarui.');
     }
 
@@ -234,13 +313,13 @@ class IpoController extends Controller
      */
     public function storePlacement(Request $request, Ipo $ipo)
     {
-        // Bersihkan format ribuan (titik) dari input capital
+        // Bersihkan format ribuan (titik) dari input capital jika masih string
         if ($request->has('allocations')) {
             $allocations = $request->input('allocations');
             foreach ($allocations as $idx => $alloc) {
-                if (isset($alloc['investors'])) {
+                if (isset($alloc['investors']) && is_array($alloc['investors'])) {
                     foreach ($alloc['investors'] as $i => $inv) {
-                        if (isset($inv['capital'])) {
+                        if (isset($inv['capital']) && is_string($inv['capital'])) {
                             $allocations[$idx]['investors'][$i]['capital'] = str_replace('.', '', $inv['capital']);
                         }
                     }
@@ -274,7 +353,11 @@ class IpoController extends Controller
 
             if ($totalCapital > 0 && $investorsShare > 100) {
                 $accName = MitraAccount::find($data['account_id'])?->owner_name ?? ('ID ' . $data['account_id']);
-                return back()->withErrors(['error' => "Total bagi hasil investor untuk akun {$accName} melebihi 100%. (Saat ini: {$investorsShare}%)"])->withInput();
+                $errMsg = "Total bagi hasil investor untuk akun {$accName} melebihi 100%. (Saat ini: {$investorsShare}%)";
+                if ($request->expectsJson()) {
+                    return response()->json(['success' => false, 'message' => $errMsg], 422);
+                }
+                return back()->withErrors(['error' => $errMsg])->withInput();
             }
 
             foreach ($validInvestors as $inv) {
@@ -306,7 +389,11 @@ class IpoController extends Controller
                 $maxAvailable = ($balances[$invId] ?? 0) + (float) ($alreadyInIpo[$invId] ?? 0);
 
                 if ($investor && $totalRequested > $maxAvailable) {
-                    return back()->withErrors(['error' => "Total alokasi yang Anda minta untuk {$investor->name} (Rp " . number_format($totalRequested, 0, ',', '.') . ") melebihi batas saldo maksimal (Rp " . number_format($maxAvailable, 0, ',', '.') . ")."])->withInput();
+                    $errMsg = "Total alokasi yang Anda minta untuk {$investor->name} (Rp " . number_format($totalRequested, 0, ',', '.') . ") melebihi batas saldo maksimal (Rp " . number_format($maxAvailable, 0, ',', '.') . ").";
+                    if ($request->expectsJson()) {
+                        return response()->json(['success' => false, 'message' => $errMsg], 422);
+                    }
+                    return back()->withErrors(['error' => $errMsg])->withInput();
                 }
             }
         }
@@ -388,6 +475,14 @@ class IpoController extends Controller
                 }
             }
         });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Alokasi modal dan pembagian hasil berhasil disimpan.',
+                'redirect' => route('ipos.show', $ipo),
+            ]);
+        }
 
         if ($request->has('stay')) {
             return back()->with('success', 'Semua baris di halaman ini berhasil disimpan.');
@@ -481,41 +576,57 @@ class IpoController extends Controller
     public function storeRowPlacement(Request $request, Ipo $ipo)
     {
         try {
+            if ($request->has('investors') && is_array($request->input('investors'))) {
+                $invs = $request->input('investors');
+                foreach ($invs as $i => $inv) {
+                    if (isset($inv['capital']) && is_string($inv['capital'])) {
+                        $invs[$i]['capital'] = str_replace('.', '', $inv['capital']);
+                    }
+                }
+                $request->merge(['investors' => $invs]);
+            }
+
             $data = $request->validate([
                 'account_id' => 'required|exists:mitra_accounts,id',
                 'est_lot' => 'required|numeric|min:0',
                 'mitra_share_pct' => 'nullable|numeric|min:0|max:100',
-                'investors' => 'required|array|min:1',
-                'investors.*.investor_id' => 'required|exists:investors,id',
-                'investors.*.capital' => 'required|numeric|min:0',
-                'investors.*.share_pct' => 'required|numeric|min:0|max:100',
+                'investors' => 'nullable|array',
+                'investors.*.investor_id' => 'nullable|exists:investors,id',
+                'investors.*.capital' => 'nullable|numeric|min:0',
+                'investors.*.share_pct' => 'nullable|numeric|min:0|max:100',
             ]);
 
             return DB::transaction(function() use ($data, $ipo) {
-                $totalCapital = collect($data['investors'])->sum('capital');
-                $investorsShare = collect($data['investors'])->sum('share_pct');
+                $validInvestors = collect($data['investors'] ?? [])->filter(function($inv) {
+                    return !empty($inv['investor_id']) && !empty($inv['capital']) && (float) $inv['capital'] > 0;
+                })->values();
 
-                if ($investorsShare > 100) {
+                $totalCapital = (float) $validInvestors->sum('capital');
+                $investorsShare = (float) $validInvestors->sum('share_pct');
+
+                if ($totalCapital > 0 && $investorsShare > 100) {
                     return response()->json(['success' => false, 'message' => "Total bagi hasil investor tidak boleh lebih dari 100%. (Saat ini: {$investorsShare}%)"], 422);
                 }
 
                 // Batch Balance Check
-                $invIds = collect($data['investors'])->pluck('investor_id')->map(fn($id) => (int) $id)->unique()->all();
-                $investorsById = \App\Models\Investor::whereIn('id', $invIds)->get()->keyBy('id');
-                $balances = \App\Models\Investor::availableBalancesFor($invIds);
-                $currentRowAllocations = \App\Models\InvestorFunding::whereIn('investor_id', $invIds)
-                    ->whereHas('placement', fn($q) => $q->where('ipo_id', $ipo->id)->where('mitra_account_id', $data['account_id']))
-                    ->selectRaw('investor_id, SUM(amount_funded) as total')
-                    ->groupBy('investor_id')
-                    ->pluck('total', 'investor_id');
+                if ($validInvestors->isNotEmpty()) {
+                    $invIds = $validInvestors->pluck('investor_id')->map(fn($id) => (int) $id)->unique()->all();
+                    $investorsById = \App\Models\Investor::whereIn('id', $invIds)->get()->keyBy('id');
+                    $balances = \App\Models\Investor::availableBalancesFor($invIds);
+                    $currentRowAllocations = \App\Models\InvestorFunding::whereIn('investor_id', $invIds)
+                        ->whereHas('placement', fn($q) => $q->where('ipo_id', $ipo->id)->where('mitra_account_id', $data['account_id']))
+                        ->selectRaw('investor_id, SUM(amount_funded) as total')
+                        ->groupBy('investor_id')
+                        ->pluck('total', 'investor_id');
 
-                foreach ($data['investors'] as $invData) {
-                    $invId = (int) $invData['investor_id'];
-                    $investor = $investorsById->get($invId);
-                    $maxAvailable = ($balances[$invId] ?? 0) + (float) ($currentRowAllocations[$invId] ?? 0);
+                    foreach ($validInvestors as $invData) {
+                        $invId = (int) $invData['investor_id'];
+                        $investor = $investorsById->get($invId);
+                        $maxAvailable = ($balances[$invId] ?? 0) + (float) ($currentRowAllocations[$invId] ?? 0);
 
-                    if ($investor && $invData['capital'] > $maxAvailable) {
-                        return response()->json(['success' => false, 'message' => "Saldo {$investor->name} tidak mencukupi. (Max: Rp " . number_format($maxAvailable, 0, ',', '.') . ")"], 422);
+                        if ($investor && (float) $invData['capital'] > $maxAvailable) {
+                            return response()->json(['success' => false, 'message' => "Saldo {$investor->name} tidak mencukupi. (Max: Rp " . number_format($maxAvailable, 0, ',', '.') . ")"], 422);
+                        }
                     }
                 }
 
@@ -523,29 +634,30 @@ class IpoController extends Controller
                     ['ipo_id' => $ipo->id, 'mitra_account_id' => $data['account_id']],
                     [
                         'capital_allocated' => $totalCapital,
-                        'est_lot' => $data['est_lot'],
+                        'est_lot' => (int) $data['est_lot'],
                         'mitra_share_pct' => 100 - $investorsShare
                     ]
                 );
 
                 $placement->fundings()->delete();
-                $now = now();
-                $fundingRows = array_map(fn($invData) => [
-                    'investor_id' => $invData['investor_id'],
-                    'ipo_account_placement_id' => $placement->id,
-                    'amount_funded' => $invData['capital'],
-                    'share_pct' => $invData['share_pct'],
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ], $data['investors']);
+                if ($totalCapital > 0 && $validInvestors->isNotEmpty()) {
+                    $now = now();
+                    $fundingRows = $validInvestors->map(fn($invData) => [
+                        'investor_id' => (int) $invData['investor_id'],
+                        'ipo_account_placement_id' => $placement->id,
+                        'amount_funded' => (float) $invData['capital'],
+                        'share_pct' => (float) ($invData['share_pct'] ?? 50),
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ])->all();
 
-                if (!empty($fundingRows)) {
                     \App\Models\InvestorFunding::insert($fundingRows);
                 }
 
                 return response()->json([
-                    'success' => true, 
-                    'message' => 'Alokasi Berhasil Terkunci!',
+                    'success' => true,
+                    'message' => 'Baris berhasil disimpan!',
+                    'capital_allocated' => $totalCapital,
                     'total_allocated' => number_format($totalCapital, 0, ',', '.')
                 ]);
             });

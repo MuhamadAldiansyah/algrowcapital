@@ -18,9 +18,23 @@ class IpoSaleController extends Controller
         if (!$ipo->canEdit()) {
             return redirect()->route('ipos.show', $ipo)->with('error', 'Data penjualan tidak dapat diubah karena IPO sudah selesai.');
         }
-        // Only show accounts that have an allocation (got the shares)
-        $placements = $ipo->placements()->whereHas('allocation')->with('mitraAccount', 'allocation', 'sale')->get();
-        return view('ipo-sales.bulk', compact('ipo', 'placements'));
+        // Only show accounts that have an allocation (got the shares), eager-load fundings.investor to avoid N+1
+        $placements = $ipo->placements()
+            ->whereHas('allocation', fn($q) => $q->where('lot_allocated', '>', 0))
+            ->with(['mitraAccount:id,owner_name,platform', 'allocation', 'sale', 'fundings.investor:id,name'])
+            ->get();
+
+        $placementsJson = $placements->map(fn($p) => [
+            'placement_id' => $p->id,
+            'owner_name' => strtoupper($p->mitraAccount?->owner_name ?? '-'),
+            'platform' => strtoupper($p->mitraAccount?->platform ?? '-'),
+            'investors' => $p->fundings->map(fn($f) => strtoupper($f->investor?->name ?? '-'))->values()->all(),
+            'lot_allocated' => (int) ($p->allocation?->lot_allocated ?? 0),
+            'total_used' => (float) ($p->allocation?->total_used ?? 0),
+            'sell_price' => $p->sale ? (float) $p->sale->sell_price : '',
+        ])->values()->all();
+
+        return view('ipo-sales.bulk', compact('ipo', 'placementsJson'));
     }
 
     /**
@@ -89,6 +103,14 @@ class IpoSaleController extends Controller
                 }
             }
         });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Harga jual per akun disimpan. IPO sekarang masuk ke tahap Menunggu Distribusi Profit.',
+                'redirect' => route('ipos.show', $ipo->id),
+            ]);
+        }
 
         return redirect()->route('ipos.show', $ipo->id)->with('success', 'Harga jual per akun disimpan. IPO sekarang masuk ke tahap Menunggu Distribusi Profit.');
     }
