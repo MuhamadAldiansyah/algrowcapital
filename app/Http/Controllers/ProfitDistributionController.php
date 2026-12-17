@@ -106,6 +106,7 @@ class ProfitDistributionController extends Controller
         }
 
         return DB::transaction(function() use ($ipo, $mitraPct, $investorPct) {
+            $ipo->loadMissing(['placements.sale', 'placements.fundings']);
             $ipoTotalProfit = 0;
             $investorCapitalMap = [];
             $totalInvestorCapital = 0;
@@ -132,39 +133,42 @@ class ProfitDistributionController extends Controller
 
             $totalInvestorPool = $ipoTotalProfit * ($investorPct / 100);
 
-            // 2. Bagikan Porsi Investor Luar secara proporsional berdasarkan modal
-            if ($totalInvestorPool > 0 && $totalInvestorCapital > 0) {
+            // 2. Bagikan Porsi Investor Luar secara proporsional berdasarkan modal (batch)
+            if ($totalInvestorPool > 0 && $totalInvestorCapital > 0 && !empty($investorCapitalMap)) {
+                $investorsById = Investor::whereIn('id', array_keys($investorCapitalMap))->get()->keyBy('id');
+                $ownerUserId = auth()->user()->tenant ? auth()->user()->tenant->owner_id : auth()->user()->id;
+                $now = now();
+                $txRows = [];
+
                 foreach ($investorCapitalMap as $investorId => $capital) {
-                    // Cek apakah investor ini BUKAN owner
-                    $investor = Investor::find($investorId);
-                    $ownerUserId = auth()->user()->tenant ? auth()->user()->tenant->owner_id : auth()->user()->id;
-                    
-                    if ($investor && $investor->user_id != $ownerUserId) {
-                        $ratio = $capital / $totalInvestorCapital;
-                        $profitForThisInvestor = $totalInvestorPool * $ratio;
+                    $investor = $investorsById->get($investorId);
+                    if (!$investor) {
+                        continue;
+                    }
 
-                        if ($profitForThisInvestor > 0) {
-                            InvestorTransaction::create([
-                                'investor_id' => $investorId,
-                                'amount' => $profitForThisInvestor,
-                                'type' => 'PROFIT',
-                                'description' => "Profit Saham {$ipo->code} - Bagi Hasil ({$investorPct}% pool)"
-                            ]);
-                        }
-                    } else if ($investor && $investor->user_id == $ownerUserId) {
-                        // Jika Owner ternyata ikut menanam modal juga secara reguler, 
-                        // maka owner berhak mendapat porsi dari pool investor sesuai porsi modalnya.
-                        $ratio = $capital / $totalInvestorCapital;
-                        $profitForThisInvestor = $totalInvestorPool * $ratio;
+                    $ratio = $capital / $totalInvestorCapital;
+                    $profitForThisInvestor = $totalInvestorPool * $ratio;
+                    if ($profitForThisInvestor <= 0) {
+                        continue;
+                    }
 
-                        if ($profitForThisInvestor > 0) {
-                            InvestorTransaction::create([
-                                'investor_id' => $investorId,
-                                'amount' => $profitForThisInvestor,
-                                'type' => 'PROFIT',
-                                'description' => "Profit Saham {$ipo->code} (Sebagai Investor) - Bagi Hasil ({$investorPct}% pool)"
-                            ]);
-                        }
+                    $desc = $investor->user_id != $ownerUserId
+                        ? "Profit Saham {$ipo->code} - Bagi Hasil ({$investorPct}% pool)"
+                        : "Profit Saham {$ipo->code} (Sebagai Investor) - Bagi Hasil ({$investorPct}% pool)";
+
+                    $txRows[] = [
+                        'investor_id' => $investorId,
+                        'amount' => $profitForThisInvestor,
+                        'type' => 'PROFIT',
+                        'description' => $desc,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
+
+                if (!empty($txRows)) {
+                    foreach (array_chunk($txRows, 500) as $chunk) {
+                        InvestorTransaction::insert($chunk);
                     }
                 }
             }

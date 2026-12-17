@@ -21,34 +21,63 @@ class Ipo extends Model
     }
 
     /**
-     * Determine the current workflow step (1-4)
+     * Determine the current workflow step (1-5)
      */
     public function getStepAttribute()
     {
-        $totalPlacements = $this->placements()->count();
-        
-        // 1. Pesan Saham (Placement)
-        if ($totalPlacements === 0) {
-            return 1; 
+        if (
+            array_key_exists('placements_count', $this->attributes) &&
+            array_key_exists('funded_placements_count', $this->attributes) &&
+            array_key_exists('allocated_placements_count', $this->attributes) &&
+            array_key_exists('lot_allocated_count', $this->attributes) &&
+            array_key_exists('sold_placements_count', $this->attributes)
+        ) {
+            $totalPlacements = (int) $this->attributes['placements_count'];
+            $completedPlacements = (int) $this->attributes['funded_placements_count'];
+            $totalAllocations = (int) $this->attributes['allocated_placements_count'];
+            $allocationsWithLots = (int) $this->attributes['lot_allocated_count'];
+            $totalSales = (int) $this->attributes['sold_placements_count'];
+        } elseif (
+            $this->relationLoaded('placements') &&
+            ($this->placements->isEmpty() || (
+                $this->placements->first()->relationLoaded('allocation') &&
+                $this->placements->first()->relationLoaded('sale')
+            ))
+        ) {
+            $totalPlacements = $this->placements->count();
+            $completedPlacements = $this->placements->where('capital_allocated', '>', 0)->count();
+            $totalAllocations = $this->placements->filter(fn($p) => $p->allocation !== null)->count();
+            $allocationsWithLots = $this->placements->filter(fn($p) => $p->allocation && $p->allocation->lot_allocated > 0)->count();
+            $totalSales = $this->placements->filter(fn($p) => $p->sale !== null)->count();
+        } else {
+            $stats = $this->placements()
+                ->leftJoin('ipo_allocations', 'ipo_allocations.ipo_account_placement_id', '=', 'ipo_account_placements.id')
+                ->leftJoin('ipo_sales', 'ipo_sales.ipo_account_placement_id', '=', 'ipo_account_placements.id')
+                ->selectRaw('
+                    COUNT(DISTINCT ipo_account_placements.id) as total_placements,
+                    COUNT(DISTINCT CASE WHEN ipo_account_placements.capital_allocated > 0 THEN ipo_account_placements.id END) as funded_placements,
+                    COUNT(DISTINCT ipo_allocations.ipo_account_placement_id) as total_allocations,
+                    COUNT(DISTINCT CASE WHEN ipo_allocations.lot_allocated > 0 THEN ipo_allocations.ipo_account_placement_id END) as allocations_with_lots,
+                    COUNT(DISTINCT ipo_sales.ipo_account_placement_id) as total_sales
+                ')
+                ->first();
+
+            $totalPlacements = (int) ($stats->total_placements ?? 0);
+            $completedPlacements = (int) ($stats->funded_placements ?? 0);
+            $totalAllocations = (int) ($stats->total_allocations ?? 0);
+            $allocationsWithLots = (int) ($stats->allocations_with_lots ?? 0);
+            $totalSales = (int) ($stats->total_sales ?? 0);
         }
-        
-        // Step 1 only completes if ALL selected mitras have been funded (capital > 0)
-        $completedPlacements = $this->placements()->where('capital_allocated', '>', 0)->count();
-        if ($completedPlacements < $totalPlacements) {
+
+        // 1. Pesan Saham (Placement)
+        if ($totalPlacements === 0 || $completedPlacements < $totalPlacements) {
             return 1;
         }
 
-        $totalAllocations = $this->placements()->has('allocation')->count();
         if ($totalAllocations < $totalPlacements) {
             return 2; // Tunggu Penjatahan (Allotment)
         }
 
-        $allocationsWithLots = $this->placements()->whereHas('allocation', function($q) {
-            $q->where('lot_allocated', '>', 0);
-        })->count();
-
-        $totalSales = $this->placements()->has('sale')->count();
-        
         // Hanya mengharapkan penjualan untuk akun yang mendapatkan jatah lot
         if ($totalSales < $allocationsWithLots) {
             return 3; // Siap Jual (Sale)

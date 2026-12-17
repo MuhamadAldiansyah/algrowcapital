@@ -13,30 +13,44 @@ class IpoController extends Controller
 {
     public function index()
     {
-        $ipos = Ipo::latest('ipo_date')->paginate(10);
+        $ipos = Ipo::withCount([
+            'placements',
+            'placements as funded_placements_count' => fn($q) => $q->where('capital_allocated', '>', 0),
+            'placements as allocated_placements_count' => fn($q) => $q->has('allocation'),
+            'placements as lot_allocated_count' => fn($q) => $q->whereHas('allocation', fn($aq) => $aq->where('lot_allocated', '>', 0)),
+            'placements as sold_placements_count' => fn($q) => $q->has('sale'),
+        ])->latest('ipo_date')->paginate(10);
+
         return view('ipos.index', compact('ipos'));
     }
 
     public function report()
     {
         $ipos = Ipo::with(['placements.sale', 'placements.allocation'])->orderByDesc('id')->get();
-        
-        $reportData = $ipos->map(function($ipo) {
+        $txRows = \App\Models\InvestorTransaction::whereIn('type', ['PROFIT', 'WITHDRAW'])
+            ->where(function($q) {
+                $q->where('description', 'like', '%Profit Saham %')
+                  ->orWhere('description', 'like', '%Refund Emiten %');
+            })
+            ->get(['type', 'description', 'amount']);
+
+        $reportData = $ipos->map(function($ipo) use ($txRows) {
             $totalCapital = $ipo->placements->sum('capital_allocated');
             $totalUsed = $ipo->placements->sum(function($p) { return $p->allocation ? $p->allocation->total_used : 0; });
             $totalSales = $ipo->placements->sum(function($p) { return $p->sale ? $p->sale->total_return : 0; });
             $totalProfit = $ipo->placements->sum(function($p) { return $p->sale ? $p->sale->net_profit : 0; });
-            
-            // Investor's actual share of the profit
-            $totalInvestorProfit = \App\Models\InvestorTransaction::where('type', 'PROFIT')
-                                ->where('description', 'like', "%Profit Saham {$ipo->code}%")
-                                ->sum('amount');
-            
-            // Total Refund/Withdrawals for this IPO
-            $totalWithdrawn = \App\Models\InvestorTransaction::where('type', 'WITHDRAW')
-                                ->where('description', 'like', "%Refund Emiten {$ipo->code}%")
-                                ->sum('amount');
-                                
+
+            $profitNeedle = "Profit Saham {$ipo->code}";
+            $withdrawNeedle = "Refund Emiten {$ipo->code}";
+
+            $totalInvestorProfit = $txRows->where('type', 'PROFIT')
+                ->filter(fn($tx) => str_contains((string) $tx->description, $profitNeedle))
+                ->sum('amount');
+
+            $totalWithdrawn = $txRows->where('type', 'WITHDRAW')
+                ->filter(fn($tx) => str_contains((string) $tx->description, $withdrawNeedle))
+                ->sum('amount');
+
             return (object) [
                 'ipo' => $ipo,
                 'total_capital' => $totalCapital,
@@ -82,11 +96,12 @@ class IpoController extends Controller
                         $q->where('ipo_id', $ipo->id);
                     })->get();
 
-        $investors = \App\Models\Investor::with('fundings.placement.allocation')->get();
-        
-        // Pre-compute available balance to prevent N+1 query explosion in the view loop
+        $investors = \App\Models\Investor::all();
+        $balances = \App\Models\Investor::availableBalancesFor($investors->pluck('id')->all());
+
+        // Pre-compute available balance in batch to prevent N+1 query explosion
         foreach ($investors as $investor) {
-            $investor->computed_balance = $investor->available_balance;
+            $investor->computed_balance = $balances[$investor->id] ?? 0;
         }
         
         // Calculate current total allocated in THIS IPO per investor (for global tracking)
@@ -131,22 +146,26 @@ class IpoController extends Controller
             return redirect()->route('ipos.index')->with('error', 'Event IPO tidak dapat dihapus karena sudah memiliki alokasi modal atau sudah selesai.');
         }
 
-        // Cleanup Profit Transactions for this IPO
-        \App\Models\InvestorTransaction::where('description', 'like', "Profit Saham {$ipo->code} %")->delete();
+        DB::transaction(function() use ($ipo) {
+            // Cleanup Profit Transactions for this IPO
+            \App\Models\InvestorTransaction::where('description', 'like', "Profit Saham {$ipo->code} %")->delete();
 
-        // Cleanup Placements and related data
-        foreach ($ipo->placements as $placement) {
-            $placement->fundings()->delete();
-            if ($placement->allocation) $placement->allocation()->delete();
-            if ($placement->sale) $placement->sale()->delete();
-        }
-        $ipo->placements()->delete();
+            // Batch cleanup Placements and related data
+            $placementIds = $ipo->placements()->pluck('id')->all();
+            if (!empty($placementIds)) {
+                \App\Models\InvestorFunding::whereIn('ipo_account_placement_id', $placementIds)->delete();
+                \App\Models\IpoAllocation::whereIn('ipo_account_placement_id', $placementIds)->delete();
+                \App\Models\IpoSale::whereIn('ipo_account_placement_id', $placementIds)->delete();
+                $ipo->placements()->delete();
+            }
 
-        if ($ipo->image_path) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($ipo->image_path);
-        }
+            if ($ipo->image_path) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($ipo->image_path);
+            }
 
-        $ipo->delete();
+            $ipo->delete();
+        });
+
         return redirect()->route('ipos.index')->with('success', 'Event IPO beserta seluruh datanya berhasil dihapus.');
     }
     /**
@@ -159,29 +178,53 @@ class IpoController extends Controller
             'mitra_ids.*' => 'exists:mitra_accounts,id'
         ]);
 
-        $selectedIds = $request->mitra_ids ?? [];
+        $selectedIds = array_values(array_unique(array_map('intval', $request->mitra_ids ?? [])));
 
-        // Create empty placements for newly selected
-        foreach ($selectedIds as $id) {
-            IpoAccountPlacement::firstOrCreate(
-                ['ipo_id' => $ipo->id, 'mitra_account_id' => $id],
-                ['capital_allocated' => 0, 'est_lot' => 0, 'mitra_share_pct' => 50]
-            );
-        }
+        DB::transaction(function() use ($ipo, $selectedIds) {
+            $existingIds = $ipo->placements()->pluck('mitra_account_id')->map(fn($id) => (int) $id)->all();
+            $toInsert = array_values(array_diff($selectedIds, $existingIds));
 
-        // Find placements that were UNSELECTED and delete them (including their fundings)
-        $unselectedPlacements = $ipo->placements()
-                                    ->whereNotIn('mitra_account_id', $selectedIds)
-                                    ->get();
-        
-        foreach ($unselectedPlacements as $placement) {
-            \App\Models\InvestorTransaction::where('type', 'REFUND')
-                ->where('description', "Refund Sisa Modal IPO {$ipo->code} ({$placement->mitraAccount->owner_name})")
-                ->delete();
+            if (!empty($toInsert)) {
+                $now = now();
+                $rows = array_map(fn($id) => [
+                    'ipo_id' => $ipo->id,
+                    'mitra_account_id' => $id,
+                    'capital_allocated' => 0,
+                    'est_lot' => 0,
+                    'mitra_share_pct' => 50,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ], $toInsert);
 
-            $placement->fundings()->delete();
-            $placement->delete();
-        }
+                foreach (array_chunk($rows, 500) as $chunk) {
+                    IpoAccountPlacement::insert($chunk);
+                }
+            }
+
+            // Find placements that were UNSELECTED and batch delete them (including their fundings & refunds)
+            $unselectedPlacements = $ipo->placements()
+                ->with('mitraAccount:id,owner_name')
+                ->whereNotIn('mitra_account_id', $selectedIds)
+                ->get(['id', 'mitra_account_id']);
+
+            if ($unselectedPlacements->isNotEmpty()) {
+                $refundDescriptions = $unselectedPlacements
+                    ->map(fn($p) => $p->mitraAccount ? "Refund Sisa Modal IPO {$ipo->code} ({$p->mitraAccount->owner_name})" : null)
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                if (!empty($refundDescriptions)) {
+                    \App\Models\InvestorTransaction::where('type', 'REFUND')
+                        ->whereIn('description', $refundDescriptions)
+                        ->delete();
+                }
+
+                $unselectedIds = $unselectedPlacements->pluck('id')->all();
+                \App\Models\InvestorFunding::whereIn('ipo_account_placement_id', $unselectedIds)->delete();
+                IpoAccountPlacement::whereIn('id', $unselectedIds)->delete();
+            }
+        });
 
         return redirect()->route('ipos.show', $ipo)->with('success', 'Pilihan Mitra berhasil diperbarui.');
     }
@@ -217,75 +260,134 @@ class IpoController extends Controller
             'allocations.*.investors.*.share_pct' => 'nullable|numeric|min:0|max:100',
         ]);
 
-        // --- PRE-VALIDATION: Check Total Requested vs Total Available for Each Investor ---
+        // --- PRE-VALIDATION: Prepare rows & check balances/shares in batch ---
         $requestedPerInvestor = [];
+        $preparedRows = [];
+
         foreach ($request->allocations as $data) {
             $validInvestors = collect($data['investors'] ?? [])->filter(function($inv) {
                 return !empty($inv['investor_id']) && !empty($inv['capital']) && $inv['capital'] > 0;
-            });
-            foreach ($validInvestors as $inv) {
-                $invId = $inv['investor_id'];
-                if (!isset($requestedPerInvestor[$invId])) {
-                    $requestedPerInvestor[$invId] = 0;
-                }
-                $requestedPerInvestor[$invId] += $inv['capital'];
+            })->values();
+
+            $totalCapital = $validInvestors->sum('capital');
+            $investorsShare = $validInvestors->sum('share_pct');
+
+            if ($totalCapital > 0 && $investorsShare > 100) {
+                $accName = MitraAccount::find($data['account_id'])?->owner_name ?? ('ID ' . $data['account_id']);
+                return back()->withErrors(['error' => "Total bagi hasil investor untuk akun {$accName} melebihi 100%. (Saat ini: {$investorsShare}%)"])->withInput();
             }
+
+            foreach ($validInvestors as $inv) {
+                $invId = (int) $inv['investor_id'];
+                $requestedPerInvestor[$invId] = ($requestedPerInvestor[$invId] ?? 0) + (float) $inv['capital'];
+            }
+
+            $preparedRows[] = [
+                'account_id' => (int) $data['account_id'],
+                'est_lot' => (int) ($data['est_lot'] ?? 0),
+                'total_capital' => (float) $totalCapital,
+                'mitra_share_pct' => (float) (100 - $investorsShare),
+                'investors' => $validInvestors,
+            ];
         }
 
-        foreach ($requestedPerInvestor as $invId => $totalRequested) {
-            $investor = \App\Models\Investor::find($invId);
-            $alreadyInThisIpoForThisInvestor = \App\Models\InvestorFunding::where('investor_id', $investor->id)
-                ->whereHas('placement', function($q) use ($ipo) {
-                    $q->where('ipo_id', $ipo->id);
-                })->sum('amount_funded');
+        if (!empty($requestedPerInvestor)) {
+            $invIds = array_keys($requestedPerInvestor);
+            $investorsById = \App\Models\Investor::whereIn('id', $invIds)->get()->keyBy('id');
+            $balances = \App\Models\Investor::availableBalancesFor($invIds);
+            $alreadyInIpo = \App\Models\InvestorFunding::whereIn('investor_id', $invIds)
+                ->whereHas('placement', fn($q) => $q->where('ipo_id', $ipo->id))
+                ->selectRaw('investor_id, SUM(amount_funded) as total')
+                ->groupBy('investor_id')
+                ->pluck('total', 'investor_id');
 
-            $maxAvailable = $investor->available_balance + $alreadyInThisIpoForThisInvestor;
+            foreach ($requestedPerInvestor as $invId => $totalRequested) {
+                $investor = $investorsById->get($invId);
+                $maxAvailable = ($balances[$invId] ?? 0) + (float) ($alreadyInIpo[$invId] ?? 0);
 
-            if ($totalRequested > $maxAvailable) {
-                return back()->withErrors(['error' => "Total alokasi yang Anda minta untuk {$investor->name} (Rp " . number_format($totalRequested, 0, ',', '.') . ") melebihi batas saldo maksimal (Rp " . number_format($maxAvailable, 0, ',', '.') . ")."])->withInput();
+                if ($investor && $totalRequested > $maxAvailable) {
+                    return back()->withErrors(['error' => "Total alokasi yang Anda minta untuk {$investor->name} (Rp " . number_format($totalRequested, 0, ',', '.') . ") melebihi batas saldo maksimal (Rp " . number_format($maxAvailable, 0, ',', '.') . ")."])->withInput();
+                }
             }
         }
         // --- END PRE-VALIDATION ---
 
-        foreach ($request->allocations as $data) {
-            $validInvestors = collect($data['investors'] ?? [])->filter(function($inv) {
-                return !empty($inv['investor_id']) && !empty($inv['capital']) && $inv['capital'] > 0;
-            });
-            
-            $estLot = $data['est_lot'] ?? 0;
+        DB::transaction(function() use ($ipo, $preparedRows) {
+            $now = now();
+            $accountIds = array_column($preparedRows, 'account_id');
+            $existingPlacements = $ipo->placements()
+                ->whereIn('mitra_account_id', $accountIds)
+                ->get()
+                ->keyBy('mitra_account_id');
 
-            $totalCapital = $validInvestors->sum('capital');
-            
-            $investorsShare = collect($validInvestors)->sum('share_pct');
-
-            if ($totalCapital > 0 && $investorsShare > 100) {
-                $accName = MitraAccount::find($data['account_id'])->owner_name;
-                return back()->withErrors(['error' => "Total bagi hasil investor untuk akun {$accName} melebihi 100%. (Saat ini: {$investorsShare}%)"])->withInput();
-            }
-
-            $placement = IpoAccountPlacement::updateOrCreate(
-                ['ipo_id' => $ipo->id, 'mitra_account_id' => $data['account_id']],
-                [
-                    'capital_allocated' => $totalCapital, 
-                    'est_lot' => $estLot,
-                    'mitra_share_pct' => 100 - $investorsShare
-                ]
-            );
-
-                // Re-sync fundings
-                $placement->fundings()->delete();
-                foreach ($validInvestors as $invData) {
-                    $placement->fundings()->create([
-                        'investor_id' => $invData['investor_id'],
-                        'amount_funded' => $invData['capital'],
-                        'share_pct' => $invData['share_pct']
+            $toInsertPlacements = [];
+            foreach ($preparedRows as $row) {
+                $existing = $existingPlacements->get($row['account_id']);
+                if (!$existing) {
+                    $toInsertPlacements[] = [
+                        'ipo_id' => $ipo->id,
+                        'mitra_account_id' => $row['account_id'],
+                        'capital_allocated' => $row['total_capital'],
+                        'est_lot' => $row['est_lot'],
+                        'mitra_share_pct' => $row['mitra_share_pct'],
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                } elseif (
+                    (float) $existing->capital_allocated !== $row['total_capital'] ||
+                    (int) $existing->est_lot !== $row['est_lot'] ||
+                    (float) $existing->mitra_share_pct !== $row['mitra_share_pct']
+                ) {
+                    $existing->update([
+                        'capital_allocated' => $row['total_capital'],
+                        'est_lot' => $row['est_lot'],
+                        'mitra_share_pct' => $row['mitra_share_pct'],
                     ]);
                 }
-            // Clean up fundings if capital is 0
-            if ($totalCapital == 0) {
-                $placement->fundings()->delete();
             }
-        }
+
+            if (!empty($toInsertPlacements)) {
+                foreach (array_chunk($toInsertPlacements, 500) as $chunk) {
+                    IpoAccountPlacement::insert($chunk);
+                }
+            }
+
+            $placementIdByAccount = $ipo->placements()
+                ->whereIn('mitra_account_id', $accountIds)
+                ->pluck('id', 'mitra_account_id');
+
+            $touchedPlacementIds = $placementIdByAccount->values()->all();
+            if (!empty($touchedPlacementIds)) {
+                \App\Models\InvestorFunding::whereIn('ipo_account_placement_id', $touchedPlacementIds)->delete();
+            }
+
+            $newFundings = [];
+            foreach ($preparedRows as $row) {
+                if ($row['total_capital'] <= 0) {
+                    continue;
+                }
+                $placementId = $placementIdByAccount->get($row['account_id']);
+                if (!$placementId) {
+                    continue;
+                }
+                foreach ($row['investors'] as $invData) {
+                    $newFundings[] = [
+                        'investor_id' => $invData['investor_id'],
+                        'ipo_account_placement_id' => $placementId,
+                        'amount_funded' => $invData['capital'],
+                        'share_pct' => $invData['share_pct'] ?? 0,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
+            }
+
+            if (!empty($newFundings)) {
+                foreach (array_chunk($newFundings, 500) as $chunk) {
+                    \App\Models\InvestorFunding::insert($chunk);
+                }
+            }
+        });
 
         if ($request->has('stay')) {
             return back()->with('success', 'Semua baris di halaman ini berhasil disimpan.');
@@ -317,7 +419,7 @@ class IpoController extends Controller
             $unfilledAccounts = MitraAccount::where('status', 'aktif')
                 ->whereDoesntHave('placements', function($q) use ($ipo) {
                     $q->where('ipo_id', $ipo->id);
-                })->get();
+                })->get(['id']);
 
             if ($unfilledAccounts->isEmpty()) {
                 return response()->json(['success' => false, 'message' => 'Semua akun Mitra aktif sudah memiliki alokasi modal.'], 400);
@@ -333,20 +435,39 @@ class IpoController extends Controller
                 }
             }
 
-            foreach ($unfilledAccounts as $account) {
-                $placement = $ipo->placements()->create([
-                    'mitra_account_id' => $account->id,
-                    'capital_allocated' => $investor ? $capital : 0,
-                    'est_lot' => $lot,
-                    'mitra_share_pct' => 100 - $sharePct,
-                ]);
+            $now = now();
+            $accountIds = $unfilledAccounts->pluck('id')->all();
+            $placementRows = array_map(fn($accId) => [
+                'ipo_id' => $ipo->id,
+                'mitra_account_id' => $accId,
+                'capital_allocated' => $investor ? $capital : 0,
+                'est_lot' => $lot,
+                'mitra_share_pct' => 100 - $sharePct,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], $accountIds);
 
-                if ($investor) {
-                    $placement->fundings()->create([
-                        'investor_id' => $investor->id,
-                        'amount_funded' => $capital,
-                        'share_pct' => $sharePct
-                    ]);
+            foreach (array_chunk($placementRows, 500) as $chunk) {
+                IpoAccountPlacement::insert($chunk);
+            }
+
+            if ($investor) {
+                $placementIds = $ipo->placements()
+                    ->whereIn('mitra_account_id', $accountIds)
+                    ->pluck('id')
+                    ->all();
+
+                $fundingRows = array_map(fn($placementId) => [
+                    'investor_id' => $investor->id,
+                    'ipo_account_placement_id' => $placementId,
+                    'amount_funded' => $capital,
+                    'share_pct' => $sharePct,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ], $placementIds);
+
+                foreach (array_chunk($fundingRows, 500) as $chunk) {
+                    \App\Models\InvestorFunding::insert($chunk);
                 }
             }
 
@@ -378,19 +499,22 @@ class IpoController extends Controller
                     return response()->json(['success' => false, 'message' => "Total bagi hasil investor tidak boleh lebih dari 100%. (Saat ini: {$investorsShare}%)"], 422);
                 }
 
-                // Balance Check
-                foreach ($data['investors'] as $invData) {
-                    $investor = \App\Models\Investor::find($invData['investor_id']);
-                    
-                    // Already in this IPO for this investor (from ALL placements excluding the current account being updated)
-                    $otherAllocationsInIpo = \App\Models\InvestorFunding::where('investor_id', $investor->id)
-                        ->whereHas('placement', function($q) use ($ipo, $data) {
-                            $q->where('ipo_id', $ipo->id)->where('mitra_account_id', '!=', $data['account_id']);
-                        })->sum('amount_funded');
+                // Batch Balance Check
+                $invIds = collect($data['investors'])->pluck('investor_id')->map(fn($id) => (int) $id)->unique()->all();
+                $investorsById = \App\Models\Investor::whereIn('id', $invIds)->get()->keyBy('id');
+                $balances = \App\Models\Investor::availableBalancesFor($invIds);
+                $currentRowAllocations = \App\Models\InvestorFunding::whereIn('investor_id', $invIds)
+                    ->whereHas('placement', fn($q) => $q->where('ipo_id', $ipo->id)->where('mitra_account_id', $data['account_id']))
+                    ->selectRaw('investor_id, SUM(amount_funded) as total')
+                    ->groupBy('investor_id')
+                    ->pluck('total', 'investor_id');
 
-                    $maxAvailable = $investor->available_balance + \App\Models\InvestorFunding::where('investor_id', $investor->id)->whereHas('placement', function($q) use ($ipo, $data){ $q->where('ipo_id', $ipo->id)->where('mitra_account_id', $data['account_id']); })->sum('amount_funded');
-                    
-                    if ($invData['capital'] > $maxAvailable) {
+                foreach ($data['investors'] as $invData) {
+                    $invId = (int) $invData['investor_id'];
+                    $investor = $investorsById->get($invId);
+                    $maxAvailable = ($balances[$invId] ?? 0) + (float) ($currentRowAllocations[$invId] ?? 0);
+
+                    if ($investor && $invData['capital'] > $maxAvailable) {
                         return response()->json(['success' => false, 'message' => "Saldo {$investor->name} tidak mencukupi. (Max: Rp " . number_format($maxAvailable, 0, ',', '.') . ")"], 422);
                     }
                 }
@@ -405,12 +529,18 @@ class IpoController extends Controller
                 );
 
                 $placement->fundings()->delete();
-                foreach ($data['investors'] as $invData) {
-                    $placement->fundings()->create([
-                        'investor_id' => $invData['investor_id'],
-                        'amount_funded' => $invData['capital'],
-                        'share_pct' => $invData['share_pct']
-                    ]);
+                $now = now();
+                $fundingRows = array_map(fn($invData) => [
+                    'investor_id' => $invData['investor_id'],
+                    'ipo_account_placement_id' => $placement->id,
+                    'amount_funded' => $invData['capital'],
+                    'share_pct' => $invData['share_pct'],
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ], $data['investors']);
+
+                if (!empty($fundingRows)) {
+                    \App\Models\InvestorFunding::insert($fundingRows);
                 }
 
                 return response()->json([
@@ -440,8 +570,6 @@ class IpoController extends Controller
                     ->where('description', "Refund Sisa Modal IPO {$ipo->code} ({$placement->mitraAccount->owner_name})")
                     ->delete();
 
-                // Deleting placement will cascade delete fundings if configured,
-                // or we manually delete them to be safe.
                 $placement->fundings()->delete();
                 $placement->delete();
             }
@@ -466,9 +594,10 @@ class IpoController extends Controller
                     ->where('description', 'like', "Refund Sisa Modal IPO {$ipo->code}%")
                     ->delete();
 
-                foreach ($ipo->placements as $placement) {
-                    $placement->fundings()->delete();
-                    $placement->delete();
+                $placementIds = $ipo->placements()->pluck('id')->all();
+                if (!empty($placementIds)) {
+                    \App\Models\InvestorFunding::whereIn('ipo_account_placement_id', $placementIds)->delete();
+                    $ipo->placements()->delete();
                 }
             });
 
@@ -489,9 +618,10 @@ class IpoController extends Controller
                     ->where('description', 'like', "Refund Sisa Modal IPO {$ipo->code}%")
                     ->delete();
 
-                foreach ($ipo->placements as $placement) {
-                    $placement->fundings()->delete();
-                    $placement->update([
+                $placementIds = $ipo->placements()->pluck('id')->all();
+                if (!empty($placementIds)) {
+                    \App\Models\InvestorFunding::whereIn('ipo_account_placement_id', $placementIds)->delete();
+                    $ipo->placements()->update([
                         'capital_allocated' => 0,
                         'est_lot' => 0
                     ]);
@@ -510,15 +640,14 @@ class IpoController extends Controller
     public function resetAllAllotments(Ipo $ipo)
     {
         try {
-            \Illuminate\Support\Facades\DB::transaction(function() use ($ipo) {
+            DB::transaction(function() use ($ipo) {
                 \App\Models\InvestorTransaction::where('type', 'REFUND')
                     ->where('description', 'like', "Refund Sisa Modal IPO {$ipo->code}%")
                     ->delete();
 
-                foreach ($ipo->placements as $placement) {
-                    if ($placement->allocation) {
-                        $placement->allocation->delete();
-                    }
+                $placementIds = $ipo->placements()->pluck('id')->all();
+                if (!empty($placementIds)) {
+                    \App\Models\IpoAllocation::whereIn('ipo_account_placement_id', $placementIds)->delete();
                 }
             });
 
@@ -534,7 +663,7 @@ class IpoController extends Controller
     public function resetAllData(Ipo $ipo)
     {
         try {
-            \Illuminate\Support\Facades\DB::transaction(function() use ($ipo) {
+            DB::transaction(function() use ($ipo) {
                 // Hapus transaksi profit yang berasal dari IPO ini
                 \App\Models\InvestorTransaction::where('type', 'PROFIT')
                     ->where('description', 'like', "Profit Saham {$ipo->code}%")
@@ -550,18 +679,15 @@ class IpoController extends Controller
                     ->where('description', 'like', "Refund Sisa Modal IPO {$ipo->code}%")
                     ->delete();
 
-                foreach ($ipo->placements as $placement) {
-                    if ($placement->sale) {
-                        $placement->sale->delete();
-                    }
-                    if ($placement->allocation) {
-                        $placement->allocation->delete();
-                    }
-                    $placement->fundings()->delete();
-                    $placement->delete();
+                $placementIds = $ipo->placements()->pluck('id')->all();
+                if (!empty($placementIds)) {
+                    \App\Models\IpoSale::whereIn('ipo_account_placement_id', $placementIds)->delete();
+                    \App\Models\IpoAllocation::whereIn('ipo_account_placement_id', $placementIds)->delete();
+                    \App\Models\InvestorFunding::whereIn('ipo_account_placement_id', $placementIds)->delete();
+                    $ipo->placements()->delete();
                 }
 
-                $ipo->update(['step' => 1]);
+                $ipo->update(['profit_distributed_at' => null]);
             });
 
             return response()->json(['success' => true, 'message' => 'Seluruh data IPO ini berhasil direset dan dana dikembalikan.']);
@@ -576,15 +702,14 @@ class IpoController extends Controller
     public function resetAllSales(Ipo $ipo)
     {
         try {
-            \Illuminate\Support\Facades\DB::transaction(function() use ($ipo) {
+            DB::transaction(function() use ($ipo) {
                 \App\Models\InvestorTransaction::where('type', 'PROFIT')
                     ->where('description', 'like', "Profit Saham {$ipo->code}%")
                     ->delete();
 
-                foreach ($ipo->placements as $placement) {
-                    if ($placement->sale) {
-                        $placement->sale->delete();
-                    }
+                $placementIds = $ipo->placements()->pluck('id')->all();
+                if (!empty($placementIds)) {
+                    \App\Models\IpoSale::whereIn('ipo_account_placement_id', $placementIds)->delete();
                 }
             });
 
@@ -661,9 +786,15 @@ class IpoController extends Controller
     public function exportReport()
     {
         $ipos = Ipo::with(['placements.sale', 'placements.allocation'])->orderByDesc('id')->get();
-        
+        $txRows = \App\Models\InvestorTransaction::whereIn('type', ['PROFIT', 'WITHDRAW'])
+            ->where(function($q) {
+                $q->where('description', 'like', '%Profit Saham %')
+                  ->orWhere('description', 'like', '%Refund Emiten %');
+            })
+            ->get(['type', 'description', 'amount']);
+
         $fileName = 'Laporan_Rekap_IPO_' . date('Y-m-d') . '.csv';
-        
+
         $headers = [
             "Content-type"        => "text/csv",
             "Content-Disposition" => "attachment; filename=$fileName",
@@ -672,17 +803,17 @@ class IpoController extends Controller
             "Expires"             => "0"
         ];
 
-        $callback = function() use ($ipos) {
+        $callback = function() use ($ipos, $txRows) {
             $file = fopen('php://output', 'w');
             fputs($file, (chr(0xEF) . chr(0xBB) . chr(0xBF))); // Add BOM
-            
+
             fputcsv($file, [
-                'EMITEN', 
-                'STATUS', 
-                'TOTAL AKUN DIMODALI', 
-                'MODAL MASUK', 
-                'HASIL PENJUALAN', 
-                'NET PROFIT', 
+                'EMITEN',
+                'STATUS',
+                'TOTAL AKUN DIMODALI',
+                'MODAL MASUK',
+                'HASIL PENJUALAN',
+                'NET PROFIT',
                 'DANA DITARIK (WITHDRAW)',
                 'STATUS DANA'
             ], ';');
@@ -691,15 +822,18 @@ class IpoController extends Controller
                 $totalCapital = $ipo->placements->sum('capital_allocated');
                 $totalSales = $ipo->placements->sum(function($p) { return $p->sale ? $p->sale->total_return : 0; });
                 $totalProfit = $ipo->placements->sum(function($p) { return $p->sale ? $p->sale->net_profit : 0; });
-                
-                $totalInvestorProfit = \App\Models\InvestorTransaction::where('type', 'PROFIT')
-                                    ->where('description', 'like', "%Profit Saham {$ipo->code}%")
-                                    ->sum('amount');
-                
-                $totalWithdrawn = \App\Models\InvestorTransaction::where('type', 'WITHDRAW')
-                                    ->where('description', 'like', "%Refund Emiten {$ipo->code}%")
-                                    ->sum('amount');
-                                    
+
+                $profitNeedle = "Profit Saham {$ipo->code}";
+                $withdrawNeedle = "Refund Emiten {$ipo->code}";
+
+                $totalInvestorProfit = $txRows->where('type', 'PROFIT')
+                    ->filter(fn($tx) => str_contains((string) $tx->description, $profitNeedle))
+                    ->sum('amount');
+
+                $totalWithdrawn = $txRows->where('type', 'WITHDRAW')
+                    ->filter(fn($tx) => str_contains((string) $tx->description, $withdrawNeedle))
+                    ->sum('amount');
+
                 $expectedReturn = $ipo->step >= 3 ? ($totalCapital + $totalInvestorProfit) : $totalCapital;
                 $unreturned = $expectedReturn - $totalWithdrawn;
                 if ($unreturned < 100) $unreturned = 0;

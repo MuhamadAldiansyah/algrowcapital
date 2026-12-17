@@ -4,8 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\IpoSale;
 use App\Models\Ipo;
-use App\Models\IpoAllocation;
+use App\Models\IpoAccountPlacement;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class IpoSaleController extends Controller
 {
@@ -37,26 +38,57 @@ class IpoSaleController extends Controller
             'allocations.*.sell_price' => 'required|numeric|min:0',
         ]);
 
-        foreach ($request->allocations as $data) {
-            $placement = \App\Models\IpoAccountPlacement::with('allocation', 'fundings')->find($data['placement_id']);
-            
-            if ($placement->allocation) {
-                $totalReturn = $placement->allocation->lot_allocated * 100 * $data['sell_price'];
+        DB::transaction(function() use ($request, $ipo) {
+            $placementIds = collect($request->allocations)->pluck('placement_id')->map(fn($id) => (int) $id)->unique()->all();
+            $placements = IpoAccountPlacement::with('allocation', 'sale')
+                ->whereIn('id', $placementIds)
+                ->get()
+                ->keyBy('id');
+
+            $now = now();
+            $toInsert = [];
+
+            foreach ($request->allocations as $data) {
+                $placement = $placements->get((int) $data['placement_id']);
+                if (!$placement || !$placement->allocation) {
+                    continue;
+                }
+
+                $sellPrice = (float) $data['sell_price'];
+                $totalReturn = $placement->allocation->lot_allocated * 100 * $sellPrice;
                 $taxFee = $totalReturn * 0.0025; // 0.25% transaction tax/fee
                 $netProfit = $totalReturn - $placement->allocation->total_used - $taxFee;
 
-                IpoSale::updateOrCreate(
-                    ['ipo_account_placement_id' => $placement->id],
-                    [
+                if (!$placement->sale) {
+                    $toInsert[] = [
                         'ipo_id' => $ipo->id,
-                        'sell_price' => $data['sell_price'],
+                        'ipo_account_placement_id' => $placement->id,
+                        'sell_price' => $sellPrice,
                         'total_return' => $totalReturn,
-                        'net_profit' => $netProfit
-                    ]
-                );
-
+                        'net_profit' => $netProfit,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                } elseif (
+                    (float) $placement->sale->sell_price !== $sellPrice ||
+                    (float) $placement->sale->total_return !== (float) $totalReturn ||
+                    (float) $placement->sale->net_profit !== (float) $netProfit
+                ) {
+                    $placement->sale->update([
+                        'ipo_id' => $ipo->id,
+                        'sell_price' => $sellPrice,
+                        'total_return' => $totalReturn,
+                        'net_profit' => $netProfit,
+                    ]);
+                }
             }
-        }
+
+            if (!empty($toInsert)) {
+                foreach (array_chunk($toInsert, 500) as $chunk) {
+                    IpoSale::insert($chunk);
+                }
+            }
+        });
 
         return redirect()->route('ipos.show', $ipo->id)->with('success', 'Harga jual per akun disimpan. IPO sekarang masuk ke tahap Menunggu Distribusi Profit.');
     }
