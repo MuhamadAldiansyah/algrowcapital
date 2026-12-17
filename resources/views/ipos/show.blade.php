@@ -542,12 +542,15 @@ document.addEventListener('DOMContentLoaded', function() {
         saveBtn.disabled = !allowed;
         if (!allowed) {
             saveBtn.className = 'btn btn-sm btn-outline-secondary opacity-50 px-3 rounded-pill btn-save-row';
+            saveBtn.style.cssText = '';
             saveBtn.title = 'Pilih investor & isi LOT dulu untuk menyimpan';
         } else if (p.dirty) {
-            saveBtn.className = 'btn btn-sm btn-warning text-dark fw-bold px-3 rounded-pill btn-save-row';
+            saveBtn.className = 'btn btn-sm text-white fw-bold px-3 rounded-pill btn-save-row';
+            saveBtn.style.cssText = 'background:#d97706; border-color:#d97706;';
             saveBtn.title = 'Simpan Baris Ini ke Database (Belum Tersimpan)';
         } else {
             saveBtn.className = 'btn btn-sm btn-success text-white px-3 rounded-pill btn-save-row';
+            saveBtn.style.cssText = '';
             saveBtn.title = 'Tersimpan di Database (Klik untuk simpan ulang)';
         }
         saveBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
@@ -721,13 +724,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     const allowed = canSaveRow(p);
                     const saveBtnCls = !allowed
                         ? 'btn-outline-secondary opacity-50'
-                        : (p.dirty ? 'btn-warning text-dark fw-bold' : 'btn-success text-white');
+                        : (p.dirty ? 'text-white fw-bold' : 'btn-success text-white');
+                    const saveBtnStyle = (allowed && p.dirty) ? 'style="background:#d97706; border-color:#d97706;"' : '';
                     const saveTitle = !allowed
                         ? 'Pilih investor & isi LOT dulu untuk menyimpan'
                         : (p.dirty ? 'Simpan Baris Ini ke Database (Belum Tersimpan)' : 'Tersimpan di Database (Klik untuk simpan ulang)');
                     actionHtml = `
                         <div class="d-inline-flex align-items-center gap-1">
-                            <button type="button" class="btn btn-sm ${saveBtnCls} px-3 rounded-pill btn-save-row" data-account-id="${p.account_id}" title="${saveTitle}" ${!allowed ? 'disabled' : ''}>
+                            <button type="button" class="btn btn-sm ${saveBtnCls} px-3 rounded-pill btn-save-row" ${saveBtnStyle} data-account-id="${p.account_id}" title="${saveTitle}" ${!allowed ? 'disabled' : ''}>
                                 <i class="fa-solid fa-check"></i>
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-danger px-3 rounded-pill btn-kick-row" data-account-id="${p.account_id}" data-url="${esc(p.kick_url)}" data-account-name="${esc(p.owner_name)}" title="Hapus / Keluarkan Mitra ini dari daftar IPO">
@@ -751,7 +755,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <div class="fw-bold text-white">${esc(p.owner_name)}</div>
                             <div class="d-flex align-items-center gap-1 flex-wrap mt-1">
                                 <span class="badge bg-black bg-opacity-40 text-emerald-500 border border-emerald-900 border-opacity-30 small fw-normal">${esc(p.platform)}</span>
-                                ${ipoStep === 1 ? (p.dirty ? '<span class="badge bg-warning bg-opacity-20 text-warning border border-warning border-opacity-25 row-status-badge" style="font-size:0.6rem;">BELUM DISIMPAN</span>' : (p.capital_allocated > 0 ? '<span class="badge bg-success bg-opacity-20 text-emerald-400 border border-success border-opacity-25 row-status-badge" style="font-size:0.6rem;">TERSIMPAN</span>' : '')) : ''}
+                                ${ipoStep === 1 ? (p.dirty ? '<span class="badge text-white row-status-badge" style="background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); font-size:0.6rem;">BELUM DISIMPAN</span>' : (p.capital_allocated > 0 ? '<span class="badge text-white row-status-badge" style="background: rgba(16, 185, 129, 0.25); border: 1px solid rgba(16, 185, 129, 0.5); font-size:0.6rem;">TERSIMPAN</span>' : '')) : ''}
                             </div>
                         </td>
                         <td>${investorColHtml}</td>
@@ -810,14 +814,32 @@ document.addEventListener('DOMContentLoaded', function() {
         renderTable();
     });
 
+    function setRowStatusBadge(tr, status) {
+        const badgeWrap = tr.querySelector('td:nth-child(2) > div.d-flex');
+        if (!badgeWrap) return;
+        let badge = badgeWrap.querySelector('.row-status-badge');
+        if (!status) {
+            if (badge) badge.remove();
+            return;
+        }
+        if (!badge) {
+            badge = document.createElement('span');
+            badgeWrap.appendChild(badge);
+        }
+        badge.className = 'badge text-white row-status-badge';
+        if (status === 'dirty') {
+            badge.style.cssText = 'background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); font-size: 0.6rem;';
+            badge.textContent = 'BELUM DISIMPAN';
+        } else {
+            badge.style.cssText = 'background: rgba(16, 185, 129, 0.25); border: 1px solid rgba(16, 185, 129, 0.5); font-size: 0.6rem;';
+            badge.textContent = 'TERSIMPAN';
+        }
+    }
+
     function markRowDirtyUI(tr, p) {
         p.dirty = true;
         syncRowSaveButton(tr, p);
-        const badge = tr.querySelector('.row-status-badge');
-        if (badge) {
-            badge.className = 'badge bg-warning bg-opacity-20 text-warning border border-warning border-opacity-25 row-status-badge';
-            badge.textContent = 'BELUM DISIMPAN';
-        }
+        setRowStatusBadge(tr, 'dirty');
     }
 
     // Event delegation for Step 1 edits (updates JSON state directly)
@@ -917,22 +939,7 @@ document.addEventListener('DOMContentLoaded', function() {
             p.dirty = false;
             p.capital_allocated = Number(data.capital_allocated ?? p.amount_funded) || 0;
             syncRowSaveButton(tr, p);
-
-            const badgeWrap = tr.querySelector('td:nth-child(2) > div.d-flex');
-            if (badgeWrap) {
-                let badge = badgeWrap.querySelector('.row-status-badge');
-                if (p.capital_allocated > 0) {
-                    if (!badge) {
-                        badge = document.createElement('span');
-                        badgeWrap.appendChild(badge);
-                    }
-                    badge.className = 'badge bg-success bg-opacity-20 text-emerald-400 border border-success border-opacity-25 row-status-badge';
-                    badge.style.fontSize = '0.6rem';
-                    badge.textContent = 'TERSIMPAN';
-                } else if (badge) {
-                    badge.remove();
-                }
-            }
+            setRowStatusBadge(tr, p.capital_allocated > 0 ? 'saved' : null);
 
             saveDraftToStorage();
             Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `${p.owner_name} tersimpan!`, showConfirmButton: false, timer: 1600, background: '#05160c', color: '#fff' });
