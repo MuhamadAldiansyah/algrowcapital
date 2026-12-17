@@ -379,10 +379,7 @@
                             </div>
                         </div>
                         <div class="d-flex flex-wrap gap-1">
-                            <button type="button" class="btn btn-sm btn-primary-custom py-1 px-2 fw-bold" onclick="applyQuickTemplate('konfirmasi_saham')" style="font-size: 0.78rem;" title="Blast konfirmasi YA/TIDAK keikutsertaan saham">
-                                <i class="fa-solid fa-circle-question me-1"></i> Konfirmasi Saham (YA / TIDAK)
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-primary-custom py-1 px-2" onclick="applyQuickTemplate('info_ipo')" style="font-size: 0.78rem;">
+                            <button type="button" class="btn btn-sm btn-primary-custom py-1 px-2 fw-bold" onclick="applyQuickTemplate('info_ipo')" style="font-size: 0.78rem;">
                                 <i class="fa-solid fa-bullhorn me-1"></i> Info Saham Baru
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-primary-custom py-1 px-2" onclick="applyQuickTemplate('profit_dividen')" style="font-size: 0.78rem;">
@@ -1058,34 +1055,11 @@ Tim Algrow Capital</textarea>
         const ticker = document.getElementById('selectedIpoTicker')?.value;
         const sahamDisplay = ticker && ticker !== 'IPO' ? ticker : '{saham}';
 
-        if (type === 'konfirmasi_saham') {
-            // Auto switch to WhatsApp Poll (Interactive Tap Buttons)
-            document.getElementById('msgTypePoll').checked = true;
-            switchMessageType('poll');
+        document.getElementById('msgTypeText').checked = true;
+        switchMessageType('text');
 
-            document.getElementById('pollQuestionInput').value = `Apakah Anda masih ingin melanjutkan alokasi saham IPO *${sahamDisplay}*?`;
-            document.getElementById('pollOption1').value = 'YA (Lanjut)';
-            document.getElementById('pollOption2').value = 'TIDAK (Batal)';
-            updatePollPreview();
-
-            // Also prepare fallback text
-            textarea.value = `{Halo|Hai|Selamat siang} {nama},
-
-Kami dari {perusahaan} ingin mengonfirmasi terkait alokasi saham IPO *${sahamDisplay}*.
-
-Apakah Anda masih ingin melanjutkan keikutsertaan saham ini?
-👉 Ketik YA (Lanjut)
-👉 Ketik TIDAK (Batal)
-
-Terima kasih,
-Tim {perusahaan}`;
-        } else {
-            // Switch to text mode for regular announcements
-            document.getElementById('msgTypeText').checked = true;
-            switchMessageType('text');
-
-            if (type === 'info_ipo') {
-                textarea.value = `Halo {nama},
+        if (type === 'info_ipo') {
+            textarea.value = `Halo {nama},
 
 Kami informasikan bahwa penawaran awal saham IPO *${sahamDisplay}* telah resmi dibuka.
 
@@ -1108,8 +1082,8 @@ Hal ini penting untuk memastikan proses transaksi dan pengembalian dana nantinya
 Terima kasih atas perhatian dan konfirmasinya.
 
 *Tim {perusahaan}*`;
-            } else if (type === 'profit_dividen') {
-                textarea.value = `{Halo|Hai|Selamat siang} {nama},
+        } else if (type === 'profit_dividen') {
+            textarea.value = `{Halo|Hai|Selamat siang} {nama},
 
 Kabar gembira! Distribusi profit dan pencairan alokasi saham IPO *${sahamDisplay}* Anda telah selesai diproses oleh tim kami.
 
@@ -1119,21 +1093,20 @@ Terima kasih atas kerja sama dan kepercayaan Anda bersama {perusahaan}.
 
 Salam sukses,
 Tim {perusahaan}`;
-            } else if (type === 'sapaan_umum') {
-                textarea.value = `{Halo|Hai|Selamat siang} {nama},
+        } else if (type === 'sapaan_umum') {
+            textarea.value = `{Halo|Hai|Selamat siang} {nama},
 
 Terima kasih telah bergabung bersama {perusahaan}. Portofolio & transaksi Anda dapat dipantau langsung melalui dashboard kami.
 
 Salam sukses,
 Tim {perusahaan}`;
-            }
         }
 
         Swal.fire({
             toast: true,
             position: 'top-end',
             icon: 'success',
-            title: type === 'konfirmasi_saham' ? 'Mode Tombol Polling YA/TIDAK aktif!' : 'Template berhasil dimuat',
+            title: 'Template berhasil dimuat',
             showConfirmButton: false,
             timer: 1500,
             background: '#05160c',
