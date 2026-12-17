@@ -382,11 +382,8 @@
                             <button type="button" class="btn btn-sm btn-primary-custom py-1 px-2 fw-bold" onclick="applyQuickTemplate('info_ipo')" style="font-size: 0.78rem;">
                                 <i class="fa-solid fa-bullhorn me-1"></i> Info Saham Baru
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-primary-custom py-1 px-2" onclick="applyQuickTemplate('profit_dividen')" style="font-size: 0.78rem;">
-                                <i class="fa-solid fa-hand-holding-dollar me-1"></i> Profit & Dividen
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2 text-white opacity-75" onclick="applyQuickTemplate('sapaan_umum')" style="font-size: 0.78rem;">
-                                <i class="fa-solid fa-rotate-left me-1"></i> Sapaan Umum
+                            <button type="button" class="btn btn-sm btn-outline-primary-custom py-1 px-2" onclick="applyQuickTemplate('seruan_transfer')" style="font-size: 0.78rem;">
+                                <i class="fa-solid fa-money-bill-transfer me-1"></i> Seruan Transfer
                             </button>
                         </div>
                     </div>
@@ -1082,24 +1079,26 @@ Hal ini penting untuk memastikan proses transaksi dan pengembalian dana nantinya
 Terima kasih atas perhatian dan konfirmasinya.
 
 *Tim {perusahaan}*`;
-        } else if (type === 'profit_dividen') {
-            textarea.value = `{Halo|Hai|Selamat siang} {nama},
+        } else if (type === 'seruan_transfer') {
+            textarea.value = `Halo {nama},
 
-Kabar gembira! Distribusi profit dan pencairan alokasi saham IPO *${sahamDisplay}* Anda telah selesai diproses oleh tim kami.
+Kami informasikan bahwa proses penarikan dana (withdrawal/WD) untuk hasil pengelolaan investasi IPO telah dapat dilakukan.
 
-Silakan periksa saldo dan mutasi rekening RDN Anda. Laporan transaksi dapat Anda unduh langsung di dashboard aplikasi.
+Bagi mitra yang memiliki dana tersedia di akun sekuritas *Stockbit maupun Ajaib*, mohon segera melakukan penarikan dana ke rekening bank masing-masing.
 
-Terima kasih atas kerja sama dan kepercayaan Anda bersama {perusahaan}.
+Setelah dana berhasil masuk ke rekening pribadi, mohon melakukan transfer ke rekening pengelolaan Algrow Capital berikut:
 
-Salam sukses,
-Tim {perusahaan}`;
-        } else if (type === 'sapaan_umum') {
-            textarea.value = `{Halo|Hai|Selamat siang} {nama},
+*Bank:* SeaBank
+*No. Rekening:* 901967661243
+*Atas Nama:* Muhamad Aldiansyah
 
-Terima kasih telah bergabung bersama {perusahaan}. Portofolio & transaksi Anda dapat dipantau langsung melalui dashboard kami.
+Mohon pastikan nominal transfer sesuai dengan jumlah dana yang diinformasikan dalam rekap masing-masing mitra.
 
-Salam sukses,
-Tim {perusahaan}`;
+Setelah melakukan transfer, silakan kirimkan bukti transfer kepada tim kami untuk proses verifikasi dan pencatatan transaksi.
+
+Terima kasih atas kerja sama dan kepercayaannya.
+
+*Tim Algrow Capital*`;
         }
 
         Swal.fire({
