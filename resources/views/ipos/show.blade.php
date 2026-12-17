@@ -698,13 +698,12 @@ document.addEventListener('DOMContentLoaded', function() {
                         ? 'btn-warning text-dark fw-bold'
                         : (p.capital_allocated > 0 ? 'btn-success text-white' : 'btn-outline-success text-emerald-400');
                     const saveTitle = p.dirty ? 'Simpan Baris Ini (Belum Tersimpan)' : (p.capital_allocated > 0 ? 'Tersimpan (Klik untuk simpan ulang)' : 'Simpan Baris Ini');
-                    const saveText = p.dirty ? 'Simpan' : (p.capital_allocated > 0 ? 'Tersimpan' : 'Simpan');
                     actionHtml = `
                         <div class="d-inline-flex align-items-center gap-1">
-                            <button type="button" class="btn btn-sm ${saveBtnCls} px-2 rounded-pill btn-save-row" data-account-id="${p.account_id}" title="${saveTitle}">
-                                <i class="fa-solid fa-check me-1"></i>${saveText}
+                            <button type="button" class="btn btn-sm ${saveBtnCls} px-3 rounded-pill btn-save-row" data-account-id="${p.account_id}" title="${saveTitle}">
+                                <i class="fa-solid fa-check"></i>
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-danger px-2 rounded-pill btn-kick-row" data-account-id="${p.account_id}" data-url="${esc(p.kick_url)}" data-account-name="${esc(p.owner_name)}" title="Hapus / Keluarkan Mitra ini dari daftar IPO">
+                            <button type="button" class="btn btn-sm btn-outline-danger px-3 rounded-pill btn-kick-row" data-account-id="${p.account_id}" data-url="${esc(p.kick_url)}" data-account-name="${esc(p.owner_name)}" title="Hapus / Keluarkan Mitra ini dari daftar IPO">
                                 <i class="fa-solid fa-xmark"></i>
                             </button>
                         </div>`;
@@ -788,9 +787,9 @@ document.addEventListener('DOMContentLoaded', function() {
         p.dirty = true;
         const saveBtn = tr.querySelector('.btn-save-row');
         if (saveBtn) {
-            saveBtn.className = 'btn btn-sm btn-warning text-dark fw-bold px-2 rounded-pill btn-save-row';
+            saveBtn.className = 'btn btn-sm btn-warning text-dark fw-bold px-3 rounded-pill btn-save-row';
             saveBtn.title = 'Simpan Baris Ini (Belum Tersimpan)';
-            saveBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i>Simpan';
+            saveBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
         }
         const badge = tr.querySelector('.row-status-badge');
         if (badge) {
@@ -885,8 +884,8 @@ document.addEventListener('DOMContentLoaded', function() {
             p.dirty = false;
             p.capital_allocated = Number(data.capital_allocated ?? p.amount_funded) || 0;
             saveBtn.disabled = false;
-            saveBtn.innerHTML = `<i class="fa-solid fa-check me-1"></i>${p.capital_allocated > 0 ? 'Tersimpan' : 'Simpan'}`;
-            saveBtn.className = `btn btn-sm ${p.capital_allocated > 0 ? 'btn-success text-white' : 'btn-outline-success text-emerald-400'} px-2 rounded-pill btn-save-row`;
+            saveBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
+            saveBtn.className = `btn btn-sm ${p.capital_allocated > 0 ? 'btn-success text-white' : 'btn-outline-success text-emerald-400'} px-3 rounded-pill btn-save-row`;
             saveBtn.title = p.capital_allocated > 0 ? 'Tersimpan (Klik untuk simpan ulang)' : 'Simpan Baris Ini';
 
             const badgeWrap = tr.querySelector('td:nth-child(2) > div.d-flex');
