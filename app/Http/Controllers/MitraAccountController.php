@@ -6,6 +6,7 @@ use App\Models\MitraAccount;
 use App\Models\Investor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -67,168 +68,79 @@ class MitraAccountController extends Controller
             abort(403, 'Akses ditolak. Halaman Kelola Akun Mitra hanya untuk Admin dan Investor.');
         }
 
-        if ($request->ajax()) {
-            $query = MitraAccount::query();
-
-            // Apply role-based filtering (admin only sees handled accounts, investor only sees funded accounts)
-            $this->applyRoleScope($query, $user);
-
-            // Status Filter
-            if ($status === 'aktif') {
-                $query->where('status', 'aktif');
-            } elseif ($status === 'nonaktif') {
-                $query->where('status', 'nonaktif');
-            }
-
-            // Search
-            $searchValue = $request->input('search.value');
-            if ($searchValue) {
-                $query->where(function ($q) use ($searchValue) {
-                    $q->where('owner_name', 'ilike', "%{$searchValue}%")
-                      ->orWhere('username', 'ilike', "%{$searchValue}%")
-                      ->orWhere('platform', 'ilike', "%{$searchValue}%")
-                      ->orWhere('investor_name', 'ilike', "%{$searchValue}%");
-                });
-            }
-
-            $baseCountQuery = MitraAccount::query();
-            $this->applyRoleScope($baseCountQuery, $user);
-            $recordsTotal = $baseCountQuery->count();
-
-            $recordsFiltered = clone $query;
-            $recordsFilteredCount = $recordsFiltered->count();
-
-            // Sorting
-            $orderColumnIndex = $request->input('order.0.column', 0);
-            $orderDir = $request->input('order.0.dir', 'asc');
-            $columns = ['platform', 'owner_name', 'username', 'password', 'pin', 'bank_rdn', 'rdn_account', 'device', 'phone'];
-            
-            if (isset($columns[$orderColumnIndex])) {
-                $query->orderBy($columns[$orderColumnIndex], $orderDir);
-            } else {
-                $query->orderBy('id', 'desc');
-            }
-
-            // Pagination
-            $start = $request->input('start', 0);
-            $length = $request->input('length', 10);
-            if ($length != -1) {
-                $query->offset($start)->limit($length);
-            }
-
-            $accounts = $query->with('user')->get();
-
-            // Format Data
-            $data = [];
-            foreach ($accounts as $account) {
-                // If linked to a user profile, use their profile data, otherwise fallback to MitraAccount data
-                $platform = $account->user && $account->user->sekuritas ? $account->user->sekuritas : $account->platform;
-                $rawPassword = $account->user && $account->user->password_sekuritas ? $account->user->password_sekuritas : null;
-                $rawPin = $account->user && $account->user->pin_sekuritas ? $account->user->pin_sekuritas : null;
-                $bankName = $account->user && $account->user->bank ? $account->user->bank : $account->bank_rdn;
-                $noRek = $account->user && $account->user->no_rek ? $account->user->no_rek : $account->rdn_account;
-                $phone = $account->phone ?: ($account->user && $account->user->phone ? $account->user->phone : '');
-
-                // Decrypt logic for MitraAccount fallback
-                $decryptedPassword = '';
-                $decryptedPin = '';
-                if ($rawPassword) {
-                    $decryptedPassword = $rawPassword; // From user profile (plain text)
-                } else {
-                    try {
-                        $decryptedPassword = $account->password ? Crypt::decryptString($account->password) : '';
-                    } catch (\Exception $e) { $decryptedPassword = $account->password; }
-                }
-                
-                if ($rawPin) {
-                    $decryptedPin = $rawPin; // From user profile (plain text)
-                } else {
-                    try {
-                        $decryptedPin = $account->pin ? Crypt::decryptString($account->pin) : '';
-                    } catch (\Exception $e) { $decryptedPin = $account->pin; }
-                }
-
-                $platformBadge = '<span class="badge bg-black bg-opacity-40 text-emerald-500 border border-emerald-900 border-opacity-30 small fw-normal">' . strtoupper($platform) . '</span>';
-                
-                $ownerText = '<a href="' . route('mitra-accounts.show', $account) . '" class="text-white text-decoration-none fw-bold hover-emerald d-block">' . strtoupper($account->owner_name) . '</a>';
-                if ($account->status === 'nonaktif') {
-                    $ownerText .= '<span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-30 mt-1" style="font-size: 0.65rem;"><i class="fa-solid fa-clock me-1"></i>MENUNGGU APPROVAL</span>';
-                }
-
-                $editableClass = ($user && $user->role === 'investor') ? '' : 'editable-cell';
-                $bankText = '<div class="fw-bold ' . $editableClass . '" data-id="' . $account->id . '" data-field="bank_rdn">' . ($bankName ?: '-') . '</div>';
-                
-                if ($user && $user->role === 'investor') {
-                    $actionBtns = '<span class="text-muted small"><i class="fa-solid fa-lock"></i> Read Only</span>';
-                } else {
-                    $approveBtn = '';
-                    if ($account->status === 'nonaktif') {
-                        $approveBtn = '<button type="button" onclick="approveMitraAccount(' . $account->id . ')" class="btn btn-sm btn-success px-2 py-1 rounded-pill" style="font-size: 0.72rem;" title="Approve & Aktifkan Mitra"><i class="fa-solid fa-check me-1"></i>Approve</button>';
-                    }
-
-                    $actionBtns = '
-                        <div class="d-flex align-items-center gap-1.5">
-                            ' . $approveBtn . '
-                            <a href="' . route('mitra-accounts.edit', $account) . '" class="btn btn-sm text-white border-0 rounded-circle" title="Edit">
-                                <i class="fa-solid fa-edit"></i>
-                            </a>
-                            <form action="' . route('mitra-accounts.destroy', $account) . '" method="POST" onsubmit="return confirm(\'Yakin ingin menghapus akun ini?\');">
-                                ' . csrf_field() . method_field('DELETE') . '
-                                <button type="submit" class="btn btn-sm btn-outline-danger border-0 rounded-circle" title="Hapus">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </form>
-                        </div>
-                    ';
-                }
-
-                $phoneVal = $phone ?: '-';
-                $waLink = $phone
-                    ? '<a href="https://wa.me/62' . ltrim(preg_replace('/[^0-9]/', '', $phone), '0') . '" target="_blank" class="text-emerald-400 text-decoration-none ms-2" title="Chat WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>'
-                    : '';
-                $phoneDisplay = '<div class="d-flex align-items-center justify-content-between">'
-                    . '<span class="ticker-font ' . $editableClass . '" data-id="' . $account->id . '" data-field="phone">' . $phoneVal . '</span>'
-                    . $waLink
-                    . '</div>';
-
-                $data[] = [
-                    $platformBadge,
-                    $ownerText,
-                    '<span class="ticker-font text-white opacity-75 ' . $editableClass . '" data-id="' . $account->id . '" data-field="username">' . $account->username . '</span>',
-                    '<span class="ticker-font ' . $editableClass . '" data-id="' . $account->id . '" data-field="password">' . $decryptedPassword . '</span>',
-                    '<span class="ticker-font ' . $editableClass . '" data-id="' . $account->id . '" data-field="pin">' . $decryptedPin . '</span>',
-                    $bankText,
-                    '<span class="ticker-font ' . $editableClass . '" data-id="' . $account->id . '" data-field="rdn_account">' . ($noRek ?: '-') . '</span>',
-                    '<span class="' . $editableClass . '" data-id="' . $account->id . '" data-field="device">' . ($account->device ?: '-') . '</span>',
-                    $phoneDisplay,
-                    $actionBtns
-                ];
-            }
-
-            return response()->json([
-                'draw' => intval($request->input('draw')),
-                'recordsTotal' => $recordsTotal,
-                'recordsFiltered' => $recordsFilteredCount,
-                'data' => $data
-            ]);
-        }
-        
-        // Count for the status buttons
-        $countsQuery = MitraAccount::query();
-        $this->applyRoleScope($countsQuery, $user);
+        $query = MitraAccount::with('user:id,username,sekuritas,password_sekuritas,pin_sekuritas,bank,no_rek,phone')
+            ->orderBy('owner_name', 'asc');
+        $this->applyRoleScope($query, $user);
+        $accounts = $query->get();
 
         $counts = [
-            'semua' => (clone $countsQuery)->count(),
-            'aktif' => (clone $countsQuery)->where('status', 'aktif')->count(),
-            'nonaktif' => (clone $countsQuery)->where('status', 'nonaktif')->count(),
+            'semua' => $accounts->count(),
+            'aktif' => $accounts->where('status', 'aktif')->count(),
+            'nonaktif' => $accounts->where('status', 'nonaktif')->count(),
         ];
+
+        $isInvestor = $user && $user->role === 'investor';
+
+        $accountsJson = $accounts->map(function($account) use ($isInvestor) {
+            $linkedUser = $account->user;
+            $platform = ($linkedUser && $linkedUser->sekuritas) ? $linkedUser->sekuritas : $account->platform;
+            $rawPassword = ($linkedUser && $linkedUser->password_sekuritas) ? $linkedUser->password_sekuritas : null;
+            $rawPin = ($linkedUser && $linkedUser->pin_sekuritas) ? $linkedUser->pin_sekuritas : null;
+            $bankName = ($linkedUser && $linkedUser->bank) ? $linkedUser->bank : $account->bank_rdn;
+            $noRek = ($linkedUser && $linkedUser->no_rek) ? $linkedUser->no_rek : $account->rdn_account;
+            $phone = $account->getRawOriginal('phone') ?: ($linkedUser && $linkedUser->phone ? $linkedUser->phone : '');
+
+            if ($rawPassword) {
+                $decryptedPassword = $rawPassword;
+            } else {
+                try {
+                    $decryptedPassword = $account->password ? Crypt::decryptString($account->password) : '';
+                } catch (\Exception $e) {
+                    $decryptedPassword = (string) $account->password;
+                }
+            }
+
+            if ($rawPin) {
+                $decryptedPin = $rawPin;
+            } else {
+                try {
+                    $decryptedPin = $account->pin ? Crypt::decryptString($account->pin) : '';
+                } catch (\Exception $e) {
+                    $decryptedPin = (string) $account->pin;
+                }
+            }
+
+            return [
+                'id' => $account->id,
+                'platform' => strtoupper((string) $platform),
+                'owner_name' => strtoupper((string) $account->owner_name),
+                'username' => (string) $account->username,
+                'password' => (string) $decryptedPassword,
+                'pin' => (string) $decryptedPin,
+                'bank_rdn' => (string) ($bankName ?: ''),
+                'rdn_account' => (string) ($noRek ?: ''),
+                'device' => (string) ($account->device ?: ''),
+                'phone' => (string) $phone,
+                'status' => (string) $account->status,
+                'show_url' => route('mitra-accounts.show', $account),
+                'edit_url' => $isInvestor ? null : route('mitra-accounts.edit', $account),
+                'destroy_url' => $isInvestor ? null : route('mitra-accounts.destroy', $account),
+            ];
+        })->values()->all();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'accounts' => $accountsJson,
+                'counts' => $counts,
+            ]);
+        }
 
         $tenants = [];
         if ($user && $user->role === 'developer') {
-            $tenants = \App\Models\Tenant::orderBy('name')->get();
+            $tenants = \App\Models\Tenant::orderBy('name')->get(['id', 'name']);
         }
 
-        return view('mitra-accounts.index', compact('status', 'counts', 'tenants'));
+        return view('mitra-accounts.index', compact('status', 'counts', 'tenants', 'accountsJson', 'isInvestor'));
     }
 
     public function grid(Request $request)
@@ -357,11 +269,19 @@ class MitraAccountController extends Controller
         return redirect()->route('mitra-accounts.index')->with('success', 'Akun Mitra berhasil diperbarui.');
     }
 
-    public function destroy(MitraAccount $mitraAccount)
+    public function destroy(Request $request, MitraAccount $mitraAccount)
     {
         $this->checkAccountAccess($mitraAccount);
 
         $mitraAccount->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Akun Mitra berhasil dihapus.'
+            ]);
+        }
+
         return redirect()->route('mitra-accounts.index')->with('success', 'Akun Mitra berhasil dihapus.');
     }
 
@@ -415,121 +335,138 @@ class MitraAccountController extends Controller
 
         $user = auth()->user();
         $adminHandler = ($user && $user->role === 'admin') ? $user->name : null;
+        $targetTenantId = ($user && $user->role === 'developer' && $request->tenant_id)
+            ? $request->tenant_id
+            : ($user?->tenant_id);
+
+        $parsedRows = [];
+        $usernames = [];
+
+        foreach ($rows as $index => $row) {
+            if ($index === 0) {
+                continue;
+            }
+
+            $row = array_map(fn($val) => $val !== null ? trim((string) $val) : '', $row);
+            $row = array_pad($row, 11, '');
+
+            $ownerName = $row[2];
+            $username = $row[3];
+            if (empty($ownerName) || empty($username)) {
+                continue;
+            }
+
+            $parsedRows[] = [
+                'platform' => $row[1],
+                'owner_name' => $ownerName,
+                'username' => $username,
+                'password' => $row[4],
+                'pin' => $row[5],
+                'bank_rdn' => $row[6],
+                'rdn_account' => $row[7],
+                'status' => $row[8],
+                'device' => $row[9],
+                'handler_name' => $row[10],
+            ];
+            $usernames[] = $username;
+        }
 
         $count = 0;
         $updatedCount = 0;
         $skippedCount = 0;
 
-        foreach ($rows as $index => $row) {
-            if ($index === 0) {
-                continue; // Skip header row
-            }
+        if (!empty($parsedRows)) {
+            DB::transaction(function() use ($parsedRows, $usernames, $user, $adminHandler, $targetTenantId, &$count, &$updatedCount, &$skippedCount) {
+                $existingMap = MitraAccount::with('group:id,handler_name')
+                    ->whereIn('username', array_values(array_unique($usernames)))
+                    ->get()
+                    ->keyBy('username');
 
-            // Trim cell values safely and convert to string
-            $row = array_map(function($val) {
-                return $val !== null ? trim((string)$val) : '';
-            }, $row);
+                $now = now();
+                $toInsert = [];
+                $seenNewUsernames = [];
 
-            // Ensure we have at least 11 elements to avoid undefined offset
-            $row = array_pad($row, 11, '');
+                foreach ($parsedRows as $item) {
+                    $username = $item['username'];
+                    $existingAccount = $existingMap->get($username);
+                    $statusVal = (strtolower($item['status']) === 'nonaktif' || strtolower($item['status']) === 'non-aktif') ? 'nonaktif' : 'aktif';
 
-            // Mapping:
-            // 0: ID
-            // 1: PLATFORM
-            // 2: Nama Pemilik (Owner Name)
-            // 3: Username
-            // 4: password
-            // 5: PIN
-            // 6: BANK RDN
-            // 7: Rekening RDN
-            // 8: Status
-            // 9: Device
-            // 10: Handler (optional)
-            $platform   = $row[1];
-            $ownerName  = $row[2];
-            $username   = $row[3];
-            $password   = $row[4];
-            $pin        = $row[5];
-            $bankRdn    = $row[6];
-            $rdnAccount = $row[7];
-            $status     = $row[8];
-            $device     = $row[9];
-            $handlerName = $row[10];
+                    if ($existingAccount) {
+                        if ($user && $user->role === 'admin') {
+                            $userName = strtolower(trim($user->name));
+                            $isHandler = (strtolower(trim($existingAccount->handler_name ?? '')) === $userName) ||
+                                         ($existingAccount->group && strtolower(trim($existingAccount->group->handler_name ?? '')) === $userName);
+                            if (!$isHandler && $existingAccount->handler_name) {
+                                $skippedCount++;
+                                continue;
+                            }
+                        }
 
-            if (empty($ownerName) || empty($username)) {
-                continue;
-            }
+                        try {
+                            $existingPassword = Crypt::decryptString($existingAccount->password);
+                        } catch (\Exception $e) {
+                            $existingPassword = $existingAccount->password;
+                        }
 
-            $existingAccount = MitraAccount::where('username', $username)->first();
+                        if ($existingPassword === $item['password']) {
+                            $skippedCount++;
+                            continue;
+                        }
 
-            if ($existingAccount) {
-                // If user is admin, cannot overwrite accounts handled by another admin
-                if ($user && $user->role === 'admin') {
-                    $userName = strtolower(trim($user->name));
-                    $isHandler = (strtolower(trim($existingAccount->handler_name ?? '')) === $userName) || 
-                                 ($existingAccount->group && strtolower(trim($existingAccount->group->handler_name ?? '')) === $userName);
-                    if (!$isHandler && $existingAccount->handler_name) {
-                        $skippedCount++;
-                        continue;
+                        $updateData = [
+                            'owner_name' => $item['owner_name'],
+                            'platform' => $item['platform'] ?: $existingAccount->platform,
+                            'password' => Crypt::encryptString($item['password']),
+                            'pin' => !empty($item['pin']) ? Crypt::encryptString($item['pin']) : null,
+                            'bank_rdn' => $item['bank_rdn'] ?: null,
+                            'rdn_account' => $item['rdn_account'] ?: null,
+                            'status' => $statusVal,
+                            'device' => $item['device'] ?: null,
+                            'handler_name' => $item['handler_name'] ?: ($existingAccount->handler_name ?: $adminHandler),
+                        ];
+
+                        if ($user && $user->role === 'developer' && $targetTenantId) {
+                            $updateData['tenant_id'] = $targetTenantId;
+                        }
+
+                        $existingAccount->update($updateData);
+                        $updatedCount++;
+                    } else {
+                        if (isset($seenNewUsernames[$username])) {
+                            continue;
+                        }
+                        $seenNewUsernames[$username] = true;
+
+                        $rowInsert = [
+                            'owner_name' => $item['owner_name'],
+                            'platform' => $item['platform'] ?: 'Stockbit',
+                            'username' => $username,
+                            'password' => Crypt::encryptString($item['password']),
+                            'pin' => !empty($item['pin']) ? Crypt::encryptString($item['pin']) : null,
+                            'bank_rdn' => $item['bank_rdn'] ?: null,
+                            'rdn_account' => $item['rdn_account'] ?: null,
+                            'status' => $statusVal,
+                            'device' => $item['device'] ?: null,
+                            'handler_name' => $item['handler_name'] ?: $adminHandler,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ];
+
+                        if ($targetTenantId) {
+                            $rowInsert['tenant_id'] = $targetTenantId;
+                        }
+
+                        $toInsert[] = $rowInsert;
+                        $count++;
                     }
                 }
 
-                // Decrypt existing password to compare
-                $existingPassword = '';
-                try {
-                    $existingPassword = Crypt::decryptString($existingAccount->password);
-                } catch (\Exception $e) {
-                    $existingPassword = $existingAccount->password;
+                if (!empty($toInsert)) {
+                    foreach (array_chunk($toInsert, 300) as $chunk) {
+                        MitraAccount::insert($chunk);
+                    }
                 }
-
-                // Compare username & password
-                // If username and password are the same, skip inserting/updating
-                if ($existingPassword === $password) {
-                    $skippedCount++;
-                    continue;
-                }
-
-                // Otherwise, if password is different, update the existing record
-                $updateData = [
-                    'owner_name' => $ownerName,
-                    'platform' => $platform ?: $existingAccount->platform,
-                    'password' => Crypt::encryptString($password),
-                    'pin' => !empty($pin) ? Crypt::encryptString($pin) : null,
-                    'bank_rdn' => $bankRdn ?: null,
-                    'rdn_account' => $rdnAccount ?: null,
-                    'status' => (strtolower($status) == 'nonaktif' || strtolower($status) == 'non-aktif') ? 'nonaktif' : 'aktif',
-                    'device' => $device ?: null,
-                    'handler_name' => $handlerName ?: ($existingAccount->handler_name ?: $adminHandler),
-                ];
-
-                if (auth()->user()->role === 'developer' && $request->tenant_id) {
-                    $updateData['tenant_id'] = $request->tenant_id;
-                }
-
-                $existingAccount->update($updateData);
-                $updatedCount++;
-            } else {
-                // If username does not exist, insert it
-                $insertData = [
-                    'owner_name' => $ownerName,
-                    'platform' => $platform ?: 'Stockbit',
-                    'username' => $username,
-                    'password' => Crypt::encryptString($password),
-                    'pin' => !empty($pin) ? Crypt::encryptString($pin) : null,
-                    'bank_rdn' => $bankRdn ?: null,
-                    'rdn_account' => $rdnAccount ?: null,
-                    'status' => (strtolower($status) == 'nonaktif' || strtolower($status) == 'non-aktif') ? 'nonaktif' : 'aktif',
-                    'device' => $device ?: null,
-                    'handler_name' => $handlerName ?: $adminHandler,
-                ];
-
-                if (auth()->user()->role === 'developer' && $request->tenant_id) {
-                    $insertData['tenant_id'] = $request->tenant_id;
-                }
-
-                MitraAccount::create($insertData);
-                $count++;
-            }
+            });
         }
 
         $message = "$count akun baru berhasil di-import dari file.";
