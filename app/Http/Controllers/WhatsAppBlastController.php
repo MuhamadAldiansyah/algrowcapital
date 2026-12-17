@@ -67,7 +67,21 @@ class WhatsAppBlastController extends Controller
             $selectedTenantId = $currentUser ? $currentUser->tenant_id : null;
         }
 
-        // 1. Get recipients from mitra_accounts
+        $normalizePhone = function ($phone) {
+            $numeric = preg_replace('/[^0-9]/', '', (string) $phone);
+            if ($numeric === '') {
+                return '';
+            }
+            if (str_starts_with($numeric, '0')) {
+                return '62' . substr($numeric, 1);
+            }
+            if (str_starts_with($numeric, '62')) {
+                return $numeric;
+            }
+            return '62' . $numeric;
+        };
+
+        // 1. Get ONLY active recipients from mitra_accounts (exclude 'nonaktif')
         $mitraQuery = \App\Models\MitraAccount::withoutGlobalScopes()
             ->with(['user' => function($q) {
                 $q->withoutGlobalScopes();
@@ -79,31 +93,57 @@ class WhatsAppBlastController extends Controller
 
         $allMitra = $mitraQuery->orderBy('owner_name', 'asc')->get();
         $recipientsList = collect();
+        $activeMitraPhones = [];
+        $activeMitraUsernames = [];
+        $inactiveMitraPhones = [];
+        $inactiveMitraUsernames = [];
 
         foreach ($allMitra as $m) {
             $rawPhone = $m->getRawOriginal('phone') ?: ($m->user ? $m->user->phone : null);
-            if ($rawPhone) {
-                $cleanPhone = trim($rawPhone);
-                $digits = preg_replace('/[^0-9]/', '', $cleanPhone);
-                if ($cleanPhone !== '' && $cleanPhone !== '-' && strlen($digits) >= 8) {
-                    $companyName = $m->tenant ? $m->tenant->name : 'Algrow Capital';
-                    $recipientsList->push((object) [
-                        'name' => $m->owner_name ?: ($m->user ? $m->user->name : $m->username),
-                        'phone' => $cleanPhone,
-                        'role' => 'Mitra',
-                        'company' => $companyName,
-                        'source' => 'mitra',
-                    ]);
+            $cleanPhone = $rawPhone ? trim($rawPhone) : '';
+            $digits = preg_replace('/[^0-9]/', '', $cleanPhone);
+            $normPhone = ($cleanPhone !== '' && $cleanPhone !== '-' && strlen($digits) >= 8)
+                ? $normalizePhone($cleanPhone)
+                : '';
+            $uname = strtolower(trim((string) $m->username));
+
+            if ($m->status !== 'aktif') {
+                if ($normPhone !== '') {
+                    $inactiveMitraPhones[$normPhone] = true;
                 }
+                if ($uname !== '') {
+                    $inactiveMitraUsernames[$uname] = true;
+                }
+                continue;
+            }
+
+            if ($uname !== '') {
+                $activeMitraUsernames[$uname] = true;
+            }
+
+            if ($normPhone !== '') {
+                $activeMitraPhones[$normPhone] = true;
+                $companyName = $m->tenant ? $m->tenant->name : 'Algrow Capital';
+                $recipientsList->push((object) [
+                    'name' => $m->owner_name ?: ($m->user ? $m->user->name : $m->username),
+                    'phone' => $cleanPhone,
+                    'role' => 'Mitra',
+                    'company' => $companyName,
+                    'source' => 'mitra',
+                ]);
             }
         }
 
-        // 2. Also get standalone users
+        // 2. Also get active standalone users (skip blocked/nonaktif users & inactive-only mitra accounts)
         $userQuery = User::withoutGlobalScopes()
             ->with('tenant')
             ->whereNotNull('phone')
             ->where('phone', '!=', '')
-            ->where('phone', '!=', '-');
+            ->where('phone', '!=', '-')
+            ->where(function ($q) {
+                $q->whereNull('status')
+                  ->orWhereNotIn('status', ['blocked', 'nonaktif', 'inactive']);
+            });
 
         if ($selectedTenantId) {
             $userQuery->where('tenant_id', $selectedTenantId);
@@ -114,30 +154,34 @@ class WhatsAppBlastController extends Controller
         foreach ($usersWithPhoneRaw as $u) {
             $cleanPhone = trim($u->phone);
             $digits = preg_replace('/[^0-9]/', '', $cleanPhone);
-            if ($cleanPhone !== '' && $cleanPhone !== '-' && strlen($digits) >= 8) {
-                $companyName = $u->tenant ? $u->tenant->name : 'Algrow Capital';
-                $recipientsList->push((object) [
-                    'name' => $u->name ?: $u->username,
-                    'phone' => $cleanPhone,
-                    'role' => $u->role ? ucfirst($u->role) : 'User',
-                    'company' => $companyName,
-                    'source' => 'user',
-                ]);
+            if ($cleanPhone === '' || $cleanPhone === '-' || strlen($digits) < 8) {
+                continue;
             }
+
+            $normPhone = $normalizePhone($cleanPhone);
+            $uname = strtolower(trim((string) $u->username));
+            $isInactiveOnlyMitra = (isset($inactiveMitraPhones[$normPhone]) && !isset($activeMitraPhones[$normPhone]))
+                || ($uname !== '' && isset($inactiveMitraUsernames[$uname]) && !isset($activeMitraUsernames[$uname]));
+
+            if ($isInactiveOnlyMitra) {
+                continue;
+            }
+
+            $companyName = $u->tenant ? $u->tenant->name : 'Algrow Capital';
+            $recipientsList->push((object) [
+                'name' => $u->name ?: $u->username,
+                'phone' => $cleanPhone,
+                'role' => $u->role ? ucfirst($u->role) : 'User',
+                'company' => $companyName,
+                'source' => 'user',
+            ]);
         }
 
         // 3. Normalize & Deduplicate by phone number
         $seenNumbers = [];
-        $usersWithPhone = $recipientsList->filter(function ($item) use (&$seenNumbers) {
-            $numeric = preg_replace('/[^0-9]/', '', $item->phone);
-            if (str_starts_with($numeric, '0')) {
-                $normalized = '62' . substr($numeric, 1);
-            } elseif (str_starts_with($numeric, '62')) {
-                $normalized = $numeric;
-            } else {
-                $normalized = '62' . $numeric;
-            }
-            if (isset($seenNumbers[$normalized])) {
+        $usersWithPhone = $recipientsList->filter(function ($item) use (&$seenNumbers, $normalizePhone) {
+            $normalized = $normalizePhone($item->phone);
+            if ($normalized === '' || isset($seenNumbers[$normalized])) {
                 return false;
             }
             $seenNumbers[$normalized] = true;
