@@ -71,11 +71,30 @@
             </div>
         </div>
 
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2 small text-white opacity-75">
+                <span>Tampilkan</span>
+                <select id="tblPageSize" class="form-select form-select-sm bg-black border-emerald-900 text-white" style="width: auto;">
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                    <option value="0">Semua</option>
+                </select>
+                <span>data</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 small text-white opacity-75">
+                <span>Cari:</span>
+                <input type="text" id="tblSearch" class="form-control form-control-sm bg-black border-emerald-900 text-white" placeholder="Nama / platform..." style="width: 190px;">
+            </div>
+        </div>
+
         <div class="table-responsive">
             <table class="table align-middle mb-0">
                 <thead class="bg-black bg-opacity-20">
                     <tr>
-                        <th class="ps-4">AKUN MITRA</th>
+                        <th class="ps-4" style="width: 50px;">#</th>
+                        <th>AKUN MITRA</th>
                         <th>MODAL PESANAN</th>
                         <th style="width: 220px;">JATAH DAPAT (LOT)</th>
                         <th>TERPAKAI (Rp)</th>
@@ -86,6 +105,13 @@
                 <tbody id="allotmentTableBody"></tbody>
             </table>
         </div>
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 pt-3 mt-2 border-top border-emerald-900 border-opacity-50">
+            <div id="tblInfo" class="small text-white opacity-75"></div>
+            <nav aria-label="Navigasi halaman penjatahan">
+                <ul id="tblPagination" class="pagination pagination-sm mb-0"></ul>
+            </nav>
+        </div>
     </div>
 </div>
 
@@ -93,11 +119,19 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const placements = @json($placementsJson);
-    placements.forEach(p => { p.dirty = false; });
+    placements.forEach((p, idx) => { p._idx = idx; p.dirty = false; });
     const storeUrl = @json(route('ipos.allotment-bulk.store', $ipo));
     const csrfToken = @json(csrf_token());
     const finalPriceEl = document.getElementById('global_price');
     const tbody = document.getElementById('allotmentTableBody');
+    const pageSizeEl = document.getElementById('tblPageSize');
+    const searchEl = document.getElementById('tblSearch');
+    const infoEl = document.getElementById('tblInfo');
+    const paginationEl = document.getElementById('tblPagination');
+
+    let pageSize = 10;
+    let currentPage = 1;
+    let searchQuery = '';
 
     function esc(str) {
         return String(str ?? '')
@@ -159,59 +193,124 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    function renderRows() {
-        const finalPrice = parseFloat(finalPriceEl.value) || 0;
-        let html = '';
-        for (let i = 0; i < placements.length; i++) {
-            const p = placements[i];
-            const used = (Number(p.lot_allocated) || 0) * 100 * finalPrice;
-            const remaining = (Number(p.capital_allocated) || 0) - used;
-            const remClass = remaining < 0 ? 'text-danger' : 'text-emerald-400';
-            const allowed = canSaveAllotmentRow(p);
-            const saveCls = !allowed
-                ? 'btn-outline-secondary opacity-50'
-                : (p.dirty ? 'text-white fw-bold' : 'btn-outline-success text-white');
-            const saveStyle = (allowed && p.dirty) ? 'style="background:#d97706; border-color:#d97706;"' : '';
-            const saveTitle = !allowed
-                ? 'Sudah tersimpan di Database (ubah LOT untuk simpan ulang)'
-                : (p.dirty ? 'Simpan Baris Ini ke Database (Belum Tersimpan)' : 'Simpan Baris Ini Saja (JSON)');
-            const badgeHtml = p.dirty
-                ? '<span class="badge text-white row-status-badge" style="background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); font-size: 0.6rem;">BELUM DISIMPAN</span>'
-                : (p.has_allocation ? '<span class="badge text-white row-status-badge" style="background: rgba(16, 185, 129, 0.25); border: 1px solid rgba(16, 185, 129, 0.5); font-size: 0.6rem;">TERSIMPAN</span>' : '');
-
-            html += `
-                <tr class="placement-row" data-idx="${i}">
-                    <td class="ps-4 py-3">
-                        <div class="fw-bold text-white">${esc(p.owner_name)}</div>
-                        <div class="d-flex align-items-center gap-1 flex-wrap mt-1 row-badge-wrap">
-                            <span class="badge bg-black bg-opacity-40 text-emerald-500 border border-emerald-900 border-opacity-30 small fw-normal">${esc(p.platform)}</span>
-                            ${badgeHtml}
-                        </div>
-                    </td>
-                    <td>
-                        <div class="fw-bold text-white small">Rp ${fmtId(p.capital_allocated)}</div>
-                    </td>
-                    <td>
-                        <div class="input-group input-group-sm shadow-sm" style="max-width: 180px;">
-                            <input type="number" class="form-control lot-input fw-bold bg-black bg-opacity-40 border-emerald-900 text-emerald-400 ticker-font" data-idx="${i}" value="${p.lot_allocated}" min="0" required>
-                            <span class="input-group-text bg-emerald-900 bg-opacity-20 text-emerald-500 border-emerald-900">LOT</span>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="fw-bold text-danger opacity-75 small used-label">Rp ${fmtId(used)}</div>
-                    </td>
-                    <td class="text-end">
-                        <div class="fw-bold ticker-font small ${remClass} remaining-label">Rp ${fmtId(remaining)}</div>
-                    </td>
-                    <td class="pe-4 text-end">
-                        <button type="button" class="btn btn-sm ${saveCls} px-3 rounded-pill btn-save-row" ${saveStyle} data-idx="${i}" title="${saveTitle}" ${!allowed ? 'disabled' : ''}>
-                            <i class="fa-solid fa-check"></i>
-                        </button>
-                    </td>
-                </tr>`;
-        }
-        tbody.innerHTML = html;
+    function getFilteredRows() {
+        if (!searchQuery) return placements;
+        const q = searchQuery.toLowerCase();
+        return placements.filter(p =>
+            p.owner_name.toLowerCase().includes(q) ||
+            p.platform.toLowerCase().includes(q)
+        );
     }
+
+    function renderRows() {
+        const filtered = getFilteredRows();
+        const total = filtered.length;
+        const size = pageSize === 0 ? Math.max(1, total) : pageSize;
+        const totalPages = Math.max(1, Math.ceil(total / size));
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const startIdx = (currentPage - 1) * size;
+        const pageItems = filtered.slice(startIdx, startIdx + size);
+
+        if (total === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-white opacity-50">Data tidak ditemukan.</td></tr>';
+        } else {
+            const finalPrice = parseFloat(finalPriceEl.value) || 0;
+            let html = '';
+            for (let k = 0; k < pageItems.length; k++) {
+                const p = pageItems[k];
+                const i = p._idx;
+                const rowNum = startIdx + k + 1;
+                const used = (Number(p.lot_allocated) || 0) * 100 * finalPrice;
+                const remaining = (Number(p.capital_allocated) || 0) - used;
+                const remClass = remaining < 0 ? 'text-danger' : 'text-emerald-400';
+                const allowed = canSaveAllotmentRow(p);
+                const saveCls = !allowed
+                    ? 'btn-outline-secondary opacity-50'
+                    : (p.dirty ? 'text-white fw-bold' : 'btn-outline-success text-white');
+                const saveStyle = (allowed && p.dirty) ? 'style="background:#d97706; border-color:#d97706;"' : '';
+                const saveTitle = !allowed
+                    ? 'Sudah tersimpan di Database (ubah LOT untuk simpan ulang)'
+                    : (p.dirty ? 'Simpan Baris Ini ke Database (Belum Tersimpan)' : 'Simpan Baris Ini Saja (JSON)');
+                const badgeHtml = p.dirty
+                    ? '<span class="badge text-white row-status-badge" style="background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); font-size: 0.6rem;">BELUM DISIMPAN</span>'
+                    : (p.has_allocation ? '<span class="badge text-white row-status-badge" style="background: rgba(16, 185, 129, 0.25); border: 1px solid rgba(16, 185, 129, 0.5); font-size: 0.6rem;">TERSIMPAN</span>' : '');
+
+                html += `
+                    <tr class="placement-row" data-idx="${i}">
+                        <td class="ps-4 text-white opacity-50">${rowNum}</td>
+                        <td class="py-3">
+                            <div class="fw-bold text-white">${esc(p.owner_name)}</div>
+                            <div class="d-flex align-items-center gap-1 flex-wrap mt-1 row-badge-wrap">
+                                <span class="badge bg-black bg-opacity-40 text-emerald-500 border border-emerald-900 border-opacity-30 small fw-normal">${esc(p.platform)}</span>
+                                ${badgeHtml}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-white small">Rp ${fmtId(p.capital_allocated)}</div>
+                        </td>
+                        <td>
+                            <div class="input-group input-group-sm shadow-sm" style="max-width: 180px;">
+                                <input type="number" class="form-control lot-input fw-bold bg-black bg-opacity-40 border-emerald-900 text-emerald-400 ticker-font" data-idx="${i}" value="${p.lot_allocated}" min="0" required>
+                                <span class="input-group-text bg-emerald-900 bg-opacity-20 text-emerald-500 border-emerald-900">LOT</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-danger opacity-75 small used-label">Rp ${fmtId(used)}</div>
+                        </td>
+                        <td class="text-end">
+                            <div class="fw-bold ticker-font small ${remClass} remaining-label">Rp ${fmtId(remaining)}</div>
+                        </td>
+                        <td class="pe-4 text-end">
+                            <button type="button" class="btn btn-sm ${saveCls} px-3 rounded-pill btn-save-row" ${saveStyle} data-idx="${i}" title="${saveTitle}" ${!allowed ? 'disabled' : ''}>
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+            }
+            tbody.innerHTML = html;
+        }
+
+        infoEl.textContent = total === 0 ? 'Tidak ada data' : `Hal. ${currentPage} dari ${totalPages} (${total} akun)`;
+
+        let pagHtml = '';
+        if (totalPages > 1) {
+            const mkBtn = (page, label, disabled, active) =>
+                `<li class="page-item ${disabled ? 'disabled' : ''} ${active ? 'active' : ''}">
+                    <button type="button" class="page-link" data-page="${page}">${label}</button>
+                 </li>`;
+            pagHtml += mkBtn(currentPage - 1, 'Previous', currentPage === 1, false);
+            const startP = Math.max(1, currentPage - 2);
+            const endP = Math.min(totalPages, currentPage + 2);
+            for (let p = startP; p <= endP; p++) {
+                pagHtml += mkBtn(p, p, false, p === currentPage);
+            }
+            pagHtml += mkBtn(currentPage + 1, 'Next', currentPage === totalPages, false);
+        }
+        paginationEl.innerHTML = pagHtml;
+    }
+
+    paginationEl.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-page]');
+        if (!btn) return;
+        const nextP = Number(btn.dataset.page);
+        if (nextP >= 1) {
+            currentPage = nextP;
+            renderRows();
+        }
+    });
+
+    pageSizeEl.addEventListener('change', () => {
+        pageSize = Number(pageSizeEl.value) || 0;
+        currentPage = 1;
+        renderRows();
+    });
+
+    searchEl.addEventListener('input', () => {
+        searchQuery = searchEl.value.trim();
+        currentPage = 1;
+        renderRows();
+    });
 
     tbody.addEventListener('input', e => {
         if (!e.target.classList.contains('lot-input')) return;

@@ -32,6 +32,24 @@
             </div>
         </div>
 
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2 small text-white opacity-75">
+                <span>Tampilkan</span>
+                <select id="tblPageSize" class="form-select form-select-sm bg-black border-emerald-900 text-white" style="width: auto;">
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                    <option value="0">Semua</option>
+                </select>
+                <span>data</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 small text-white opacity-75">
+                <span>Cari:</span>
+                <input type="text" id="tblSearch" class="form-control form-control-sm bg-black border-emerald-900 text-white" placeholder="Nama / platform / investor..." style="width: 210px;">
+            </div>
+        </div>
+
         <div class="table-responsive">
             <table class="table table-hover align-middle">
                 <thead class="text-uppercase small">
@@ -50,6 +68,13 @@
                 <tbody id="saleTableBody"></tbody>
             </table>
         </div>
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 pt-3 mt-2 border-top border-emerald-900 border-opacity-50">
+            <div id="tblInfo" class="small text-white opacity-75"></div>
+            <nav aria-label="Navigasi halaman penjualan">
+                <ul id="tblPagination" class="pagination pagination-sm mb-0"></ul>
+            </nav>
+        </div>
     </div>
 </div>
 
@@ -57,10 +82,18 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const placements = @json($placementsJson);
-    placements.forEach(p => { p.dirty = false; });
+    placements.forEach((p, idx) => { p._idx = idx; p.dirty = false; });
     const storeUrl = @json(route('ipo-sales.store', $ipo));
     const csrfToken = @json(csrf_token());
     const tbody = document.getElementById('saleTableBody');
+    const pageSizeEl = document.getElementById('tblPageSize');
+    const searchEl = document.getElementById('tblSearch');
+    const infoEl = document.getElementById('tblInfo');
+    const paginationEl = document.getElementById('tblPagination');
+
+    let pageSize = 10;
+    let currentPage = 1;
+    let searchQuery = '';
 
     function esc(str) {
         return String(str ?? '')
@@ -130,58 +163,123 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    function renderRows() {
-        let html = '';
-        for (let i = 0; i < placements.length; i++) {
-            const p = placements[i];
-            const { totalReturn, netProfit } = calcMetrics(p);
-            const profitCls = netProfit < 0 ? 'text-danger' : (netProfit > 0 ? 'text-success-custom' : '');
-            const allowed = canSaveSaleRow(p);
-            const saveCls = !allowed ? 'btn-outline-secondary opacity-50' : 'text-white fw-bold';
-            const saveStyle = allowed ? 'style="background:#d97706; border-color:#d97706;"' : '';
-            const saveTitle = !allowed
-                ? (p.has_sale && !p.dirty ? 'Sudah tersimpan di Database (ubah harga jual untuk simpan ulang)' : 'Isi harga jual dulu untuk menyimpan')
-                : 'Simpan Baris Ini ke Database (JSON)';
-            const badgeHtml = p.dirty
-                ? '<span class="badge text-white row-status-badge" style="background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); font-size: 0.6rem;">BELUM DISIMPAN</span>'
-                : (p.has_sale ? '<span class="badge text-white row-status-badge" style="background: rgba(16, 185, 129, 0.25); border: 1px solid rgba(16, 185, 129, 0.5); font-size: 0.6rem;">TERSIMPAN</span>' : '');
-            const investorsHtml = (p.investors || []).map(name => `
-                <div class="small mb-1">
-                    <i class="fa-solid fa-user-tag me-1 text-success opacity-75"></i>
-                    <span class="text-white-50 fw-bold">${esc(name)}</span>
-                </div>
-            `).join('');
-
-            html += `
-                <tr class="sale-row" data-idx="${i}">
-                    <td class="ps-3 text-white-50 fw-bold">${i + 1}</td>
-                    <td>
-                        <div class="fw-bold text-white">${esc(p.owner_name)}</div>
-                        <div class="d-flex align-items-center gap-1 flex-wrap mt-1 row-badge-wrap">
-                            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 small fw-normal">${esc(p.platform)}</span>
-                            ${badgeHtml}
-                        </div>
-                    </td>
-                    <td>${investorsHtml}</td>
-                    <td><span class="fw-bold text-white">${fmtId(p.lot_allocated)}</span> Lot</td>
-                    <td><span class="text-muted small">Rp ${fmtId(p.total_used)}</span></td>
-                    <td>
-                        <div class="input-group input-group-sm mb-0">
-                            <span class="input-group-text">Rp</span>
-                            <input type="number" class="form-control sell-input fw-bold shadow-sm" data-idx="${i}" value="${p.sell_price !== '' ? p.sell_price : ''}" placeholder="0" min="0" required>
-                        </div>
-                    </td>
-                    <td><span class="text-white small return-label">Rp ${fmtId(totalReturn)}</span></td>
-                    <td><span class="fw-bold profit-label ${profitCls}">Rp ${fmtId(netProfit)}</span></td>
-                    <td class="pe-3 text-end">
-                        <button type="button" class="btn btn-sm ${saveCls} px-3 rounded-pill btn-save-row" ${saveStyle} data-idx="${i}" title="${saveTitle}" ${!allowed ? 'disabled' : ''}>
-                            <i class="fa-solid fa-check"></i>
-                        </button>
-                    </td>
-                </tr>`;
-        }
-        tbody.innerHTML = html;
+    function getFilteredRows() {
+        if (!searchQuery) return placements;
+        const q = searchQuery.toLowerCase();
+        return placements.filter(p =>
+            p.owner_name.toLowerCase().includes(q) ||
+            p.platform.toLowerCase().includes(q) ||
+            (p.investors && p.investors.some(name => name.toLowerCase().includes(q)))
+        );
     }
+
+    function renderRows() {
+        const filtered = getFilteredRows();
+        const total = filtered.length;
+        const size = pageSize === 0 ? Math.max(1, total) : pageSize;
+        const totalPages = Math.max(1, Math.ceil(total / size));
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const startIdx = (currentPage - 1) * size;
+        const pageItems = filtered.slice(startIdx, startIdx + size);
+
+        if (total === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-white opacity-50">Data tidak ditemukan.</td></tr>';
+        } else {
+            let html = '';
+            for (let k = 0; k < pageItems.length; k++) {
+                const p = pageItems[k];
+                const i = p._idx;
+                const rowNum = startIdx + k + 1;
+                const { totalReturn, netProfit } = calcMetrics(p);
+                const profitCls = netProfit < 0 ? 'text-danger' : (netProfit > 0 ? 'text-success-custom' : '');
+                const allowed = canSaveSaleRow(p);
+                const saveCls = !allowed ? 'btn-outline-secondary opacity-50' : 'text-white fw-bold';
+                const saveStyle = allowed ? 'style="background:#d97706; border-color:#d97706;"' : '';
+                const saveTitle = !allowed
+                    ? (p.has_sale && !p.dirty ? 'Sudah tersimpan di Database (ubah harga jual untuk simpan ulang)' : 'Isi harga jual dulu untuk menyimpan')
+                    : 'Simpan Baris Ini ke Database (JSON)';
+                const badgeHtml = p.dirty
+                    ? '<span class="badge text-white row-status-badge" style="background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); font-size: 0.6rem;">BELUM DISIMPAN</span>'
+                    : (p.has_sale ? '<span class="badge text-white row-status-badge" style="background: rgba(16, 185, 129, 0.25); border: 1px solid rgba(16, 185, 129, 0.5); font-size: 0.6rem;">TERSIMPAN</span>' : '');
+                const investorsHtml = (p.investors || []).map(name => `
+                    <div class="small mb-1">
+                        <i class="fa-solid fa-user-tag me-1 text-success opacity-75"></i>
+                        <span class="text-white-50 fw-bold">${esc(name)}</span>
+                    </div>
+                `).join('');
+
+                html += `
+                    <tr class="sale-row" data-idx="${i}">
+                        <td class="ps-3 text-white-50 fw-bold">${rowNum}</td>
+                        <td>
+                            <div class="fw-bold text-white">${esc(p.owner_name)}</div>
+                            <div class="d-flex align-items-center gap-1 flex-wrap mt-1 row-badge-wrap">
+                                <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 small fw-normal">${esc(p.platform)}</span>
+                                ${badgeHtml}
+                            </div>
+                        </td>
+                        <td>${investorsHtml}</td>
+                        <td><span class="fw-bold text-white">${fmtId(p.lot_allocated)}</span> Lot</td>
+                        <td><span class="text-muted small">Rp ${fmtId(p.total_used)}</span></td>
+                        <td>
+                            <div class="input-group input-group-sm mb-0">
+                                <span class="input-group-text">Rp</span>
+                                <input type="number" class="form-control sell-input fw-bold shadow-sm" data-idx="${i}" value="${p.sell_price !== '' ? p.sell_price : ''}" placeholder="0" min="0" required>
+                            </div>
+                        </td>
+                        <td><span class="text-white small return-label">Rp ${fmtId(totalReturn)}</span></td>
+                        <td><span class="fw-bold profit-label ${profitCls}">Rp ${fmtId(netProfit)}</span></td>
+                        <td class="pe-3 text-end">
+                            <button type="button" class="btn btn-sm ${saveCls} px-3 rounded-pill btn-save-row" ${saveStyle} data-idx="${i}" title="${saveTitle}" ${!allowed ? 'disabled' : ''}>
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+            }
+            tbody.innerHTML = html;
+        }
+
+        infoEl.textContent = total === 0 ? 'Tidak ada data' : `Hal. ${currentPage} dari ${totalPages} (${total} akun)`;
+
+        let pagHtml = '';
+        if (totalPages > 1) {
+            const mkBtn = (page, label, disabled, active) =>
+                `<li class="page-item ${disabled ? 'disabled' : ''} ${active ? 'active' : ''}">
+                    <button type="button" class="page-link" data-page="${page}">${label}</button>
+                 </li>`;
+            pagHtml += mkBtn(currentPage - 1, 'Previous', currentPage === 1, false);
+            const startP = Math.max(1, currentPage - 2);
+            const endP = Math.min(totalPages, currentPage + 2);
+            for (let p = startP; p <= endP; p++) {
+                pagHtml += mkBtn(p, p, false, p === currentPage);
+            }
+            pagHtml += mkBtn(currentPage + 1, 'Next', currentPage === totalPages, false);
+        }
+        paginationEl.innerHTML = pagHtml;
+    }
+
+    paginationEl.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-page]');
+        if (!btn) return;
+        const nextP = Number(btn.dataset.page);
+        if (nextP >= 1) {
+            currentPage = nextP;
+            renderRows();
+        }
+    });
+
+    pageSizeEl.addEventListener('change', () => {
+        pageSize = Number(pageSizeEl.value) || 0;
+        currentPage = 1;
+        renderRows();
+    });
+
+    searchEl.addEventListener('input', () => {
+        searchQuery = searchEl.value.trim();
+        currentPage = 1;
+        renderRows();
+    });
 
     tbody.addEventListener('input', e => {
         if (!e.target.classList.contains('sell-input')) return;
