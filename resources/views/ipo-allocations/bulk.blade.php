@@ -93,6 +93,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const placements = @json($placementsJson);
+    placements.forEach(p => { p.dirty = false; });
     const storeUrl = @json(route('ipos.allotment-bulk.store', $ipo));
     const csrfToken = @json(csrf_token());
     const finalPriceEl = document.getElementById('global_price');
@@ -111,6 +112,53 @@ document.addEventListener('DOMContentLoaded', function() {
         return Math.round(Number(num) || 0).toLocaleString('id-ID');
     }
 
+    function canSaveAllotmentRow(p) {
+        return !p.has_allocation || Boolean(p.dirty);
+    }
+
+    function syncAllotmentSaveBtn(tr, p) {
+        const btn = tr.querySelector('.btn-save-row');
+        if (!btn) return;
+        const allowed = canSaveAllotmentRow(p);
+        btn.disabled = !allowed;
+        if (!allowed) {
+            btn.className = 'btn btn-sm btn-outline-secondary opacity-50 px-3 rounded-pill btn-save-row';
+            btn.style.cssText = '';
+            btn.title = 'Sudah tersimpan di Database (ubah LOT untuk simpan ulang)';
+        } else if (p.dirty) {
+            btn.className = 'btn btn-sm text-white fw-bold px-3 rounded-pill btn-save-row';
+            btn.style.cssText = 'background:#d97706; border-color:#d97706;';
+            btn.title = 'Simpan Baris Ini ke Database (Belum Tersimpan)';
+        } else {
+            btn.className = 'btn btn-sm btn-outline-success text-white px-3 rounded-pill btn-save-row';
+            btn.style.cssText = '';
+            btn.title = 'Simpan Baris Ini Saja (JSON)';
+        }
+        btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+    }
+
+    function setAllotmentStatusBadge(tr, p) {
+        const wrap = tr.querySelector('.row-badge-wrap');
+        if (!wrap) return;
+        let badge = wrap.querySelector('.row-status-badge');
+        if (!p.dirty && !p.has_allocation) {
+            if (badge) badge.remove();
+            return;
+        }
+        if (!badge) {
+            badge = document.createElement('span');
+            wrap.appendChild(badge);
+        }
+        badge.className = 'badge text-white row-status-badge';
+        if (p.dirty) {
+            badge.style.cssText = 'background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); font-size: 0.6rem;';
+            badge.textContent = 'BELUM DISIMPAN';
+        } else {
+            badge.style.cssText = 'background: rgba(16, 185, 129, 0.25); border: 1px solid rgba(16, 185, 129, 0.5); font-size: 0.6rem;';
+            badge.textContent = 'TERSIMPAN';
+        }
+    }
+
     function renderRows() {
         const finalPrice = parseFloat(finalPriceEl.value) || 0;
         let html = '';
@@ -119,12 +167,26 @@ document.addEventListener('DOMContentLoaded', function() {
             const used = (Number(p.lot_allocated) || 0) * 100 * finalPrice;
             const remaining = (Number(p.capital_allocated) || 0) - used;
             const remClass = remaining < 0 ? 'text-danger' : 'text-emerald-400';
+            const allowed = canSaveAllotmentRow(p);
+            const saveCls = !allowed
+                ? 'btn-outline-secondary opacity-50'
+                : (p.dirty ? 'text-white fw-bold' : 'btn-outline-success text-white');
+            const saveStyle = (allowed && p.dirty) ? 'style="background:#d97706; border-color:#d97706;"' : '';
+            const saveTitle = !allowed
+                ? 'Sudah tersimpan di Database (ubah LOT untuk simpan ulang)'
+                : (p.dirty ? 'Simpan Baris Ini ke Database (Belum Tersimpan)' : 'Simpan Baris Ini Saja (JSON)');
+            const badgeHtml = p.dirty
+                ? '<span class="badge text-white row-status-badge" style="background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); font-size: 0.6rem;">BELUM DISIMPAN</span>'
+                : (p.has_allocation ? '<span class="badge text-white row-status-badge" style="background: rgba(16, 185, 129, 0.25); border: 1px solid rgba(16, 185, 129, 0.5); font-size: 0.6rem;">TERSIMPAN</span>' : '');
 
             html += `
                 <tr class="placement-row" data-idx="${i}">
                     <td class="ps-4 py-3">
                         <div class="fw-bold text-white">${esc(p.owner_name)}</div>
-                        <span class="badge bg-black bg-opacity-40 text-emerald-500 border border-emerald-900 border-opacity-30 small fw-normal">${esc(p.platform)}</span>
+                        <div class="d-flex align-items-center gap-1 flex-wrap mt-1 row-badge-wrap">
+                            <span class="badge bg-black bg-opacity-40 text-emerald-500 border border-emerald-900 border-opacity-30 small fw-normal">${esc(p.platform)}</span>
+                            ${badgeHtml}
+                        </div>
                     </td>
                     <td>
                         <div class="fw-bold text-white small">Rp ${fmtId(p.capital_allocated)}</div>
@@ -142,7 +204,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <div class="fw-bold ticker-font small ${remClass} remaining-label">Rp ${fmtId(remaining)}</div>
                     </td>
                     <td class="pe-4 text-end">
-                        <button type="button" class="btn btn-sm btn-outline-success px-3 rounded-pill btn-save-row" data-idx="${i}" title="Simpan Baris Ini Saja (JSON)">
+                        <button type="button" class="btn btn-sm ${saveCls} px-3 rounded-pill btn-save-row" ${saveStyle} data-idx="${i}" title="${saveTitle}" ${!allowed ? 'disabled' : ''}>
                             <i class="fa-solid fa-check"></i>
                         </button>
                     </td>
@@ -159,6 +221,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const lot = Math.max(0, Math.floor(Number(e.target.value) || 0));
         p.lot_allocated = lot;
+        p.dirty = true;
         const finalPrice = parseFloat(finalPriceEl.value) || 0;
         const used = lot * 100 * finalPrice;
         const remaining = (Number(p.capital_allocated) || 0) - used;
@@ -170,12 +233,8 @@ document.addEventListener('DOMContentLoaded', function() {
         remEl.classList.toggle('text-danger', remaining < 0);
         remEl.classList.toggle('text-emerald-400', remaining >= 0);
 
-        const saveBtn = tr.querySelector('.btn-save-row');
-        if (saveBtn) {
-            saveBtn.disabled = false;
-            saveBtn.className = 'btn btn-sm btn-outline-success px-3 rounded-pill btn-save-row';
-            saveBtn.title = 'Simpan Baris Ini Saja (JSON)';
-        }
+        syncAllotmentSaveBtn(tr, p);
+        setAllotmentStatusBadge(tr, p);
     });
 
     tbody.addEventListener('click', async e => {
@@ -208,10 +267,11 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menyimpan baris.');
 
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-check"></i>';
-            btn.className = 'btn btn-sm btn-outline-secondary opacity-50 px-3 rounded-pill btn-save-row';
-            btn.title = 'Sudah tersimpan (ubah LOT untuk simpan ulang)';
+            p.has_allocation = true;
+            p.dirty = false;
+            const tr = btn.closest('tr');
+            syncAllotmentSaveBtn(tr, p);
+            setAllotmentStatusBadge(tr, p);
             if (typeof Swal !== 'undefined') {
                 Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `${p.owner_name} tersimpan!`, showConfirmButton: false, timer: 1600, background: '#05160c', color: '#fff' });
             }
@@ -234,6 +294,7 @@ document.addEventListener('DOMContentLoaded', function() {
         for (let i = 0; i < placements.length; i++) {
             if ((Number(placements[i].lot_allocated) || 0) === 0) {
                 placements[i].lot_allocated = bulkLot;
+                placements[i].dirty = true;
                 appliedCount++;
             } else {
                 skippedCount++;
@@ -256,14 +317,26 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     document.getElementById('btnSaveAllotmentJson').addEventListener('click', async function() {
+        const rowsToSend = placements.filter(p => p.dirty || !p.has_allocation);
+        if (rowsToSend.length === 0) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Sudah Tersimpan Semua',
+                text: 'Seluruh hasil penjatahan sudah tersimpan di database.',
+                background: '#05160c',
+                color: '#fff'
+            });
+            return;
+        }
+
         const btn = this;
         const origHtml = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> MENYIMPAN JSON...';
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> MENYIMPAN ${rowsToSend.length} BARIS...`;
 
         const payload = {
             final_price_ipo: parseFloat(finalPriceEl.value) || 0,
-            allocations: placements.map(p => ({
+            allocations: rowsToSend.map(p => ({
                 placement_id: p.placement_id,
                 lot_allocated: Number(p.lot_allocated) || 0
             }))

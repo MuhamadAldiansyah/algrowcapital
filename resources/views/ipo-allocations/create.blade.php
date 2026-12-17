@@ -15,7 +15,7 @@
                     <h4 class="fw-bold text-white ticker-font mb-0">Rp {{ number_format($placement->capital_allocated, 0, ',', '.') }}</h4>
                 </div>
 
-                <form action="{{ route('ipo-allocations.store', $placement) }}" method="POST">
+                <form id="singleAllotmentForm" action="{{ route('ipo-allocations.store', $placement) }}" method="POST">
                     @csrf
                     <div class="mb-4">
                         <label class="form-label">HARGA IPO FINAL (PER SAHAM) <span class="text-danger">*</span></label>
@@ -25,14 +25,14 @@
 
                     <div class="mb-4">
                         <label class="form-label">JUMLAH LOT YANG DIDAPAT <span class="text-danger">*</span></label>
-                        <input type="number" name="lot_allocated" class="form-control ticker-font fs-4 fw-bold text-white" placeholder="0" required autofocus>
+                        <input type="number" name="lot_allocated" class="form-control ticker-font fs-4 fw-bold text-white" value="{{ $placement->allocation ? $placement->allocation->lot_allocated : 0 }}" min="0" placeholder="0" required autofocus>
                         <div class="form-text fw-bold text-emerald-400 mt-2">
                              Estimasi awal: <span class="ticker-font">{{ number_format($placement->est_lot, 0, ',', '.') }} LOT</span>
                         </div>
                     </div>
 
                     <div class="d-grid gap-2 pt-4 border-top border-emerald-900 border-opacity-30">
-                        <button type="submit" class="btn btn-primary-custom py-2 fw-bold rounded-pill shadow-lg">
+                        <button type="submit" id="btnSaveSingleAllotment" class="btn btn-primary-custom py-2 fw-bold rounded-pill shadow-lg">
                             <i class="fa-solid fa-save me-2"></i>SIMPAN HASIL PENJATAHAN
                         </button>
                         <a href="{{ route('ipos.show', $placement->ipo_id) }}" class="btn btn-outline-primary-custom py-2 rounded-pill btn-sm">BATAL</a>
@@ -42,4 +42,43 @@
         </div>
     </div>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('singleAllotmentForm');
+    if (!form) return;
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnSaveSingleAllotment');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>MENYIMPAN...';
+
+        try {
+            const res = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': @json(csrf_token())
+                },
+                body: JSON.stringify({
+                    final_price_ipo: Number(form.querySelector('[name="final_price_ipo"]').value) || 0,
+                    lot_allocated: Number(form.querySelector('[name="lot_allocated"]').value) || 0
+                })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menyimpan penjatahan.');
+            window.location.href = data.redirect;
+        } catch (err) {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'error', title: 'Gagal!', text: err.message, background: '#05160c', color: '#fff' });
+            } else {
+                alert(err.message);
+            }
+        }
+    });
+});
+</script>
 @endsection

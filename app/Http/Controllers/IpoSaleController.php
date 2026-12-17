@@ -32,6 +32,7 @@ class IpoSaleController extends Controller
             'lot_allocated' => (int) ($p->allocation?->lot_allocated ?? 0),
             'total_used' => (float) ($p->allocation?->total_used ?? 0),
             'sell_price' => $p->sale ? (float) $p->sale->sell_price : '',
+            'has_sale' => $p->sale !== null,
         ])->values()->all();
 
         return view('ipo-sales.bulk', compact('ipo', 'placementsJson'));

@@ -67,6 +67,14 @@ class IpoAllocationController extends Controller
             }
         }
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Hasil penjatahan berhasil disimpan. Sisa modal telah otomatis dikembalikan ke saldo investor.',
+                'redirect' => route('ipos.show', $placement->ipo_id),
+            ]);
+        }
+
         return redirect()->route('ipos.show', $placement->ipo_id)->with('success', 'Hasil penjatahan berhasil disimpan. Sisa modal telah otomatis dikembalikan ke saldo investor.');
     }
 
@@ -85,6 +93,7 @@ class IpoAllocationController extends Controller
             'platform' => strtoupper($p->mitraAccount?->platform ?? '-'),
             'capital_allocated' => (float) $p->capital_allocated,
             'lot_allocated' => $p->allocation ? (int) $p->allocation->lot_allocated : 0,
+            'has_allocation' => $p->allocation !== null,
         ])->values()->all();
 
         return view('ipo-allocations.bulk', compact('ipo', 'placementsJson'));

@@ -57,6 +57,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const placements = @json($placementsJson);
+    placements.forEach(p => { p.dirty = false; });
     const storeUrl = @json(route('ipo-sales.store', $ipo));
     const csrfToken = @json(csrf_token());
     const tbody = document.getElementById('saleTableBody');
@@ -82,12 +83,68 @@ document.addEventListener('DOMContentLoaded', function() {
         return { totalReturn, netProfit };
     }
 
+    function canSaveSaleRow(p) {
+        const hasPrice = p.sell_price !== '' && Number(p.sell_price) >= 0;
+        if (!hasPrice) return false;
+        return !p.has_sale || Boolean(p.dirty);
+    }
+
+    function syncSaleSaveBtn(tr, p) {
+        const btn = tr.querySelector('.btn-save-row');
+        if (!btn) return;
+        const allowed = canSaveSaleRow(p);
+        btn.disabled = !allowed;
+        if (!allowed) {
+            btn.className = 'btn btn-sm btn-outline-secondary opacity-50 px-3 rounded-pill btn-save-row';
+            btn.style.cssText = '';
+            btn.title = p.has_sale && !p.dirty
+                ? 'Sudah tersimpan di Database (ubah harga jual untuk simpan ulang)'
+                : 'Isi harga jual dulu untuk menyimpan';
+        } else {
+            btn.className = 'btn btn-sm text-white fw-bold px-3 rounded-pill btn-save-row';
+            btn.style.cssText = 'background:#d97706; border-color:#d97706;';
+            btn.title = 'Simpan Baris Ini ke Database (JSON)';
+        }
+        btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+    }
+
+    function setSaleStatusBadge(tr, p) {
+        const wrap = tr.querySelector('.row-badge-wrap');
+        if (!wrap) return;
+        let badge = wrap.querySelector('.row-status-badge');
+        if (!p.dirty && !p.has_sale) {
+            if (badge) badge.remove();
+            return;
+        }
+        if (!badge) {
+            badge = document.createElement('span');
+            wrap.appendChild(badge);
+        }
+        badge.className = 'badge text-white row-status-badge';
+        if (p.dirty) {
+            badge.style.cssText = 'background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); font-size: 0.6rem;';
+            badge.textContent = 'BELUM DISIMPAN';
+        } else {
+            badge.style.cssText = 'background: rgba(16, 185, 129, 0.25); border: 1px solid rgba(16, 185, 129, 0.5); font-size: 0.6rem;';
+            badge.textContent = 'TERSIMPAN';
+        }
+    }
+
     function renderRows() {
         let html = '';
         for (let i = 0; i < placements.length; i++) {
             const p = placements[i];
             const { totalReturn, netProfit } = calcMetrics(p);
             const profitCls = netProfit < 0 ? 'text-danger' : (netProfit > 0 ? 'text-success-custom' : '');
+            const allowed = canSaveSaleRow(p);
+            const saveCls = !allowed ? 'btn-outline-secondary opacity-50' : 'text-white fw-bold';
+            const saveStyle = allowed ? 'style="background:#d97706; border-color:#d97706;"' : '';
+            const saveTitle = !allowed
+                ? (p.has_sale && !p.dirty ? 'Sudah tersimpan di Database (ubah harga jual untuk simpan ulang)' : 'Isi harga jual dulu untuk menyimpan')
+                : 'Simpan Baris Ini ke Database (JSON)';
+            const badgeHtml = p.dirty
+                ? '<span class="badge text-white row-status-badge" style="background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); font-size: 0.6rem;">BELUM DISIMPAN</span>'
+                : (p.has_sale ? '<span class="badge text-white row-status-badge" style="background: rgba(16, 185, 129, 0.25); border: 1px solid rgba(16, 185, 129, 0.5); font-size: 0.6rem;">TERSIMPAN</span>' : '');
             const investorsHtml = (p.investors || []).map(name => `
                 <div class="small mb-1">
                     <i class="fa-solid fa-user-tag me-1 text-success opacity-75"></i>
@@ -100,7 +157,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     <td class="ps-3 text-white-50 fw-bold">${i + 1}</td>
                     <td>
                         <div class="fw-bold text-white">${esc(p.owner_name)}</div>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 small fw-normal">${esc(p.platform)}</span>
+                        <div class="d-flex align-items-center gap-1 flex-wrap mt-1 row-badge-wrap">
+                            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 small fw-normal">${esc(p.platform)}</span>
+                            ${badgeHtml}
+                        </div>
                     </td>
                     <td>${investorsHtml}</td>
                     <td><span class="fw-bold text-white">${fmtId(p.lot_allocated)}</span> Lot</td>
@@ -114,7 +174,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <td><span class="text-white small return-label">Rp ${fmtId(totalReturn)}</span></td>
                     <td><span class="fw-bold profit-label ${profitCls}">Rp ${fmtId(netProfit)}</span></td>
                     <td class="pe-3 text-end">
-                        <button type="button" class="btn btn-sm ${p.sell_price !== '' && Number(p.sell_price) >= 0 ? 'btn-outline-success' : 'btn-outline-secondary opacity-50'} px-3 rounded-pill btn-save-row" data-idx="${i}" title="${p.sell_price !== '' ? 'Simpan Baris Ini Saja (JSON)' : 'Isi harga jual dulu untuk menyimpan'}" ${p.sell_price === '' ? 'disabled' : ''}>
+                        <button type="button" class="btn btn-sm ${saveCls} px-3 rounded-pill btn-save-row" ${saveStyle} data-idx="${i}" title="${saveTitle}" ${!allowed ? 'disabled' : ''}>
                             <i class="fa-solid fa-check"></i>
                         </button>
                     </td>
@@ -130,6 +190,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!p) return;
 
         p.sell_price = e.target.value === '' ? '' : Math.max(0, Number(e.target.value) || 0);
+        p.dirty = p.sell_price !== '';
         const { totalReturn, netProfit } = calcMetrics(p);
         const tr = e.target.closest('tr');
         tr.querySelector('.return-label').textContent = `Rp ${fmtId(totalReturn)}`;
@@ -137,13 +198,8 @@ document.addEventListener('DOMContentLoaded', function() {
         profitEl.textContent = `Rp ${fmtId(netProfit)}`;
         profitEl.classList.toggle('text-danger', netProfit < 0);
         profitEl.classList.toggle('text-success-custom', netProfit > 0);
-        const saveBtn = tr.querySelector('.btn-save-row');
-        if (saveBtn) {
-            const ok = p.sell_price !== '' && Number(p.sell_price) >= 0;
-            saveBtn.disabled = !ok;
-            saveBtn.className = `btn btn-sm ${ok ? 'btn-outline-success' : 'btn-outline-secondary opacity-50'} px-3 rounded-pill btn-save-row`;
-            saveBtn.title = ok ? 'Simpan Baris Ini Saja (JSON)' : 'Isi harga jual dulu untuk menyimpan';
-        }
+        syncSaleSaveBtn(tr, p);
+        setSaleStatusBadge(tr, p);
     });
 
     tbody.addEventListener('click', async e => {
@@ -180,10 +236,11 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menyimpan baris.');
 
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-check"></i>';
-            btn.className = 'btn btn-sm btn-outline-secondary opacity-50 px-3 rounded-pill btn-save-row';
-            btn.title = 'Sudah tersimpan (ubah harga jual untuk simpan ulang)';
+            p.has_sale = true;
+            p.dirty = false;
+            const tr = btn.closest('tr');
+            syncSaleSaveBtn(tr, p);
+            setSaleStatusBadge(tr, p);
             Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `${p.owner_name} tersimpan!`, showConfirmButton: false, timer: 1600, background: '#05160c', color: '#fff' });
         } catch (err) {
             btn.disabled = false;
@@ -202,6 +259,7 @@ document.addEventListener('DOMContentLoaded', function() {
         for (let i = 0; i < placements.length; i++) {
             if (placements[i].sell_price === '' || Number(placements[i].sell_price) === 0) {
                 placements[i].sell_price = globalPrice;
+                placements[i].dirty = true;
                 appliedCount++;
             } else {
                 skippedCount++;
@@ -237,13 +295,25 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
 
+        const rowsToSend = placements.filter(p => p.dirty || !p.has_sale);
+        if (rowsToSend.length === 0) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Sudah Tersimpan Semua',
+                text: 'Seluruh harga jual sudah tersimpan di database.',
+                background: '#05160c',
+                color: '#fff'
+            });
+            return;
+        }
+
         const btn = this;
         const origHtml = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> MENYIMPAN JSON...';
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> MENYIMPAN ${rowsToSend.length} BARIS...`;
 
         const payload = {
-            allocations: placements.map(p => ({
+            allocations: rowsToSend.map(p => ({
                 placement_id: p.placement_id,
                 sell_price: Number(p.sell_price) || 0
             }))
