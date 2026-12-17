@@ -1085,14 +1085,29 @@ Tim {perusahaan}`;
             switchMessageType('text');
 
             if (type === 'info_ipo') {
-                textarea.value = `{Halo|Hai|Selamat siang} {nama},
+                textarea.value = `Halo {nama},
 
-Kami informasikan bahwa penawaran awal saham IPO baru *${sahamDisplay}* telah resmi dibuka.
+Kami informasikan bahwa penawaran awal saham IPO *${sahamDisplay}* telah resmi dibuka.
 
-Bagi Anda yang berminat mengamankan alokasi atau menambah kepemilikan, silakan hubungi tim kami atau pantau portofolio Anda di aplikasi.
+Sebelum kami melanjutkan proses pengelolaan investasi untuk IPO kali ini, kami ingin mengonfirmasi terlebih dahulu:
 
-Terima kasih,
-Tim {perusahaan}`;
+*Apakah Anda berminat untuk melanjutkan keikutsertaan dalam program investasi IPO kali ini?*
+
+Mohon konfirmasikan pilihan Anda:
+- *YA* — Bersedia melanjutkan investasi pada IPO kali ini.
+- *TIDAK* — Tidak ingin mengikuti IPO kali ini.
+
+Bagi mitra yang memilih melanjutkan, mohon perhatikan beberapa hal berikut:
+
+1. Pastikan akun sekuritas Anda dapat diakses dan dalam kondisi aktif.
+2. Jika menggunakan *Stockbit*, mohon coba login terlebih dahulu ke akun Bank Jago untuk memastikan rekening dapat diakses.
+3. Jika menggunakan *Ajaib*, pastikan rekening bank yang terdaftar untuk penarikan dana masih aktif dan dapat digunakan.
+
+Hal ini penting untuk memastikan proses transaksi dan pengembalian dana nantinya dapat berjalan dengan lancar tanpa kendala.
+
+Terima kasih atas perhatian dan konfirmasinya.
+
+*Tim {perusahaan}*`;
             } else if (type === 'profit_dividen') {
                 textarea.value = `{Halo|Hai|Selamat siang} {nama},
 
