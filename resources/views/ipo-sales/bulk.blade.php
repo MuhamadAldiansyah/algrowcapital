@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <td><span class="text-white small return-label">Rp ${fmtId(totalReturn)}</span></td>
                     <td><span class="fw-bold profit-label ${profitCls}">Rp ${fmtId(netProfit)}</span></td>
                     <td class="pe-3 text-end">
-                        <button type="button" class="btn btn-sm btn-outline-success px-3 rounded-pill btn-save-row" data-idx="${i}" title="Simpan Baris Ini Saja (JSON)">
+                        <button type="button" class="btn btn-sm ${p.sell_price !== '' && Number(p.sell_price) >= 0 ? 'btn-outline-success' : 'btn-outline-secondary opacity-50'} px-3 rounded-pill btn-save-row" data-idx="${i}" title="${p.sell_price !== '' ? 'Simpan Baris Ini Saja (JSON)' : 'Isi harga jual dulu untuk menyimpan'}" ${p.sell_price === '' ? 'disabled' : ''}>
                             <i class="fa-solid fa-check"></i>
                         </button>
                     </td>
@@ -137,6 +137,13 @@ document.addEventListener('DOMContentLoaded', function() {
         profitEl.textContent = `Rp ${fmtId(netProfit)}`;
         profitEl.classList.toggle('text-danger', netProfit < 0);
         profitEl.classList.toggle('text-success-custom', netProfit > 0);
+        const saveBtn = tr.querySelector('.btn-save-row');
+        if (saveBtn) {
+            const ok = p.sell_price !== '' && Number(p.sell_price) >= 0;
+            saveBtn.disabled = !ok;
+            saveBtn.className = `btn btn-sm ${ok ? 'btn-outline-success' : 'btn-outline-secondary opacity-50'} px-3 rounded-pill btn-save-row`;
+            saveBtn.title = ok ? 'Simpan Baris Ini Saja (JSON)' : 'Isi harga jual dulu untuk menyimpan';
+        }
     });
 
     tbody.addEventListener('click', async e => {

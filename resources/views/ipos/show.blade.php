@@ -529,6 +529,30 @@ document.addEventListener('DOMContentLoaded', function() {
         return html;
     }
 
+    function canSaveRow(p) {
+        const hasValidInput = Boolean(p.investor_id) && (Number(p.lot) || 0) > 0 && (Number(p.amount_funded) || 0) > 0;
+        const isClearingSaved = Boolean(p.dirty) && (Number(p.capital_allocated) || 0) > 0;
+        return hasValidInput || isClearingSaved;
+    }
+
+    function syncRowSaveButton(tr, p) {
+        const saveBtn = tr.querySelector('.btn-save-row');
+        if (!saveBtn) return;
+        const allowed = canSaveRow(p);
+        saveBtn.disabled = !allowed;
+        if (!allowed) {
+            saveBtn.className = 'btn btn-sm btn-outline-secondary opacity-50 px-3 rounded-pill btn-save-row';
+            saveBtn.title = 'Pilih investor & isi LOT dulu untuk menyimpan';
+        } else if (p.dirty) {
+            saveBtn.className = 'btn btn-sm btn-warning text-dark fw-bold px-3 rounded-pill btn-save-row';
+            saveBtn.title = 'Simpan Baris Ini ke Database (Belum Tersimpan)';
+        } else {
+            saveBtn.className = 'btn btn-sm btn-success text-white px-3 rounded-pill btn-save-row';
+            saveBtn.title = 'Tersimpan di Database (Klik untuk simpan ulang)';
+        }
+        saveBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
+    }
+
     function updateVisibleBalancesOnly() {
         if (ipoStep !== 1) return;
         const { spent, remaining, totalCapital } = computeInvestorMetrics();
@@ -694,13 +718,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 let actionHtml = '';
                 if (ipoStep === 1) {
-                    const saveBtnCls = p.dirty
-                        ? 'btn-warning text-dark fw-bold'
-                        : (p.capital_allocated > 0 ? 'btn-success text-white' : 'btn-outline-success text-emerald-400');
-                    const saveTitle = p.dirty ? 'Simpan Baris Ini (Belum Tersimpan)' : (p.capital_allocated > 0 ? 'Tersimpan (Klik untuk simpan ulang)' : 'Simpan Baris Ini');
+                    const allowed = canSaveRow(p);
+                    const saveBtnCls = !allowed
+                        ? 'btn-outline-secondary opacity-50'
+                        : (p.dirty ? 'btn-warning text-dark fw-bold' : 'btn-success text-white');
+                    const saveTitle = !allowed
+                        ? 'Pilih investor & isi LOT dulu untuk menyimpan'
+                        : (p.dirty ? 'Simpan Baris Ini ke Database (Belum Tersimpan)' : 'Tersimpan di Database (Klik untuk simpan ulang)');
                     actionHtml = `
                         <div class="d-inline-flex align-items-center gap-1">
-                            <button type="button" class="btn btn-sm ${saveBtnCls} px-3 rounded-pill btn-save-row" data-account-id="${p.account_id}" title="${saveTitle}">
+                            <button type="button" class="btn btn-sm ${saveBtnCls} px-3 rounded-pill btn-save-row" data-account-id="${p.account_id}" title="${saveTitle}" ${!allowed ? 'disabled' : ''}>
                                 <i class="fa-solid fa-check"></i>
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-danger px-3 rounded-pill btn-kick-row" data-account-id="${p.account_id}" data-url="${esc(p.kick_url)}" data-account-name="${esc(p.owner_name)}" title="Hapus / Keluarkan Mitra ini dari daftar IPO">
@@ -785,12 +812,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function markRowDirtyUI(tr, p) {
         p.dirty = true;
-        const saveBtn = tr.querySelector('.btn-save-row');
-        if (saveBtn) {
-            saveBtn.className = 'btn btn-sm btn-warning text-dark fw-bold px-3 rounded-pill btn-save-row';
-            saveBtn.title = 'Simpan Baris Ini (Belum Tersimpan)';
-            saveBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
-        }
+        syncRowSaveButton(tr, p);
         const badge = tr.querySelector('.row-status-badge');
         if (badge) {
             badge.className = 'badge bg-warning bg-opacity-20 text-warning border border-warning border-opacity-25 row-status-badge';
@@ -841,6 +863,17 @@ document.addEventListener('DOMContentLoaded', function() {
         const p = placementsData.find(x => x.account_id === accountId);
         if (!p) return;
 
+        if (!canSaveRow(p)) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Data Belum Lengkap',
+                text: 'Pilih investor dan isi jumlah LOT (> 0) terlebih dahulu sebelum menyimpan.',
+                background: '#05160c',
+                color: '#fff'
+            });
+            return;
+        }
+
         const { spent } = computeInvestorMetrics();
         if (p.investor_id && (spent[p.investor_id] || 0) > (investorPools[p.investor_id] || 0)) {
             Swal.fire({
@@ -883,10 +916,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             p.dirty = false;
             p.capital_allocated = Number(data.capital_allocated ?? p.amount_funded) || 0;
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
-            saveBtn.className = `btn btn-sm ${p.capital_allocated > 0 ? 'btn-success text-white' : 'btn-outline-success text-emerald-400'} px-3 rounded-pill btn-save-row`;
-            saveBtn.title = p.capital_allocated > 0 ? 'Tersimpan (Klik untuk simpan ulang)' : 'Simpan Baris Ini';
+            syncRowSaveButton(tr, p);
 
             const badgeWrap = tr.querySelector('td:nth-child(2) > div.d-flex');
             if (badgeWrap) {
@@ -1045,7 +1075,30 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             const dirtyRows = placementsData.filter(p => p.dirty);
-            const rowsToSend = dirtyRows.length > 0 ? dirtyRows : placementsData;
+            const rowsToSend = dirtyRows.length > 0 ? dirtyRows : placementsData.filter(p => canSaveRow(p));
+
+            if (rowsToSend.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Belum Ada Data Diisi',
+                    text: 'Pilih investor dan isi jumlah LOT minimal pada 1 akun mitra terlebih dahulu.',
+                    background: '#05160c',
+                    color: '#fff'
+                });
+                return;
+            }
+
+            const incompleteRow = rowsToSend.find(p => (p.investor_id && !(Number(p.lot) > 0)) || (!p.investor_id && Number(p.lot) > 0));
+            if (incompleteRow) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Baris Belum Lengkap',
+                    text: `Akun ${incompleteRow.owner_name} harus memiliki Investor dan jumlah LOT (> 0) sekaligus.`,
+                    background: '#05160c',
+                    color: '#fff'
+                });
+                return;
+            }
 
             const originalHtml = savePlacementBtn.innerHTML;
             savePlacementBtn.disabled = true;
