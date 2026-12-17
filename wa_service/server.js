@@ -88,6 +88,47 @@ function formatCleanNumber(phone) {
     return clean;
 }
 
+const jidLookupCache = new NodeCache({ stdTTL: 1800, checkperiod: 120 });
+
+async function resolveRecipientJid(phone) {
+    const clean = formatCleanNumber(phone);
+    if (!clean) return { exists: false, jid: null };
+
+    const cached = jidLookupCache.get(clean);
+    if (cached) return cached;
+
+    const fallbackJid = clean + '@s.whatsapp.net';
+    if (!sock || typeof sock.onWhatsApp !== 'function') {
+        return { exists: true, jid: fallbackJid };
+    }
+
+    try {
+        const res = await sock.onWhatsApp(clean);
+        const match = Array.isArray(res) ? res[0] : null;
+        if (match) {
+            const info = {
+                exists: Boolean(match.exists),
+                jid: match.jid || fallbackJid
+            };
+            jidLookupCache.set(clean, info);
+            return info;
+        }
+    } catch (e) {
+        // Fallback to standard JID if onWhatsApp lookup fails transiently
+    }
+
+    return { exists: true, jid: fallbackJid };
+}
+
+async function safePresenceUpdate(type, jid) {
+    if (!sock || typeof sock.sendPresenceUpdate !== 'function') return;
+    try {
+        await sock.sendPresenceUpdate(type, jid);
+    } catch (_) {
+        // Presence update is cosmetic anti-ban; never fail message sending if WA rejects it
+    }
+}
+
 // In-memory message store for Signal Protocol retry receipts
 // Resolves the "Waiting for this message. This may take a while" issue
 const recentMessageStore = new Map();
@@ -101,13 +142,29 @@ function storeSentMessage(key, msg) {
     }
 }
 
+let isInitializing = false;
+let reconnectTimer = null;
+
 // Initialize WhatsApp connection
 async function initWhatsApp(pairingNumber = null) {
+    if (isInitializing) return;
+    isInitializing = true;
+    if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+    }
+
     try {
         connectionState.status = 'connecting';
         connectionState.qr = null;
         connectionState.pairingCode = null;
         connectionState.error = null;
+
+        if (sock) {
+            try { sock.ev.removeAllListeners(); } catch (_) {}
+            try { sock.end(); } catch (_) {}
+            sock = null;
+        }
 
         const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
         const { version } = await fetchLatestBaileysVersion();
@@ -123,6 +180,7 @@ async function initWhatsApp(pairingNumber = null) {
             browser: Browsers.windows('Desktop'),
             generateHighQualityLinkPreview: false,
             syncFullHistory: false,
+            defaultQueryTimeoutMs: 60000,
             msgRetryCounterCache,
             retryRequestDelayMs: 250,
             getMessage: async (key) => {
@@ -190,8 +248,11 @@ async function initWhatsApp(pairingNumber = null) {
                         fs.rmSync(SESSION_DIR, { recursive: true, force: true });
                         fs.mkdirSync(SESSION_DIR, { recursive: true });
                     } catch (e) {}
-                } else if (shouldReconnect) {
-                    setTimeout(() => initWhatsApp(), 5000);
+                } else if (shouldReconnect && !reconnectTimer) {
+                    reconnectTimer = setTimeout(() => {
+                        reconnectTimer = null;
+                        initWhatsApp();
+                    }, 5000);
                 }
             } else if (connection === 'open') {
                 console.log('[WA] Connected successfully!');
@@ -207,6 +268,8 @@ async function initWhatsApp(pairingNumber = null) {
         console.error('[WA] Initialization failed:', error);
         connectionState.status = 'disconnected';
         connectionState.error = error.message;
+    } finally {
+        isInitializing = false;
     }
 }
 
@@ -313,10 +376,14 @@ app.post('/api/test-send', async (req, res) => {
     }
 
     try {
-        const jid = formatToJid(phone);
+        const resolved = await resolveRecipientJid(phone);
+        if (!resolved.exists || !resolved.jid) {
+            return res.status(400).json({ success: false, message: `Nomor ${phone} tidak terdaftar di WhatsApp.` });
+        }
+        const jid = resolved.jid;
         console.log(`[TEST-SEND] Mengirim ke ${phone} (${jid}) [type: ${sendType}]...`);
-        await sock.sendPresenceUpdate('composing', jid);
-        await delay(1500);
+        await safePresenceUpdate('composing', jid);
+        await delay(1200);
 
         let sentMsg;
         if (sendType === 'poll') {
@@ -340,12 +407,12 @@ app.post('/api/test-send', async (req, res) => {
             storeSentMessage(sentMsg.key, sentMsg.message);
         }
 
-        await sock.sendPresenceUpdate('paused', jid);
+        await safePresenceUpdate('paused', jid);
         console.log(`[TEST-SEND] Berhasil terkirim ke ${phone}`);
 
         res.json({ success: true, message: `Pesan uji coba (${sendType === 'poll' ? 'Polling Interaktif' : 'Teks'}) berhasil terkirim ke ${phone}` });
     } catch (err) {
-        console.error(`[TEST-SEND] Gagal kirim ke ${phone}:`, err);
+        console.error(`[TEST-SEND] Gagal kirim ke ${phone}:`, err?.output || err);
         res.status(500).json({ success: false, message: err.message });
     }
 });
@@ -450,7 +517,13 @@ async function runBlastJob(
             continue;
         }
 
-        const jid = formatToJid(rawPhone);
+        const resolved = await resolveRecipientJid(rawPhone);
+        if (!resolved.exists || !resolved.jid) {
+            blastState.failed++;
+            addBlastLog('ERROR', `[${i + 1}/${recipients.length}] Nomor ${rawPhone} (${name}) tidak terdaftar di WhatsApp.`);
+            continue;
+        }
+        const jid = resolved.jid;
         blastState.current = { name, phone: rawPhone, index: i + 1 };
 
         // Parse custom tags
@@ -475,9 +548,9 @@ async function runBlastJob(
 
         try {
             // Anti-ban step 1: Presence Composing (Simulasi mengetik 2-3 detik)
-            await sock.sendPresenceUpdate('available');
+            await safePresenceUpdate('available');
             await delay(1000);
-            await sock.sendPresenceUpdate('composing', jid);
+            await safePresenceUpdate('composing', jid);
             await delay(2500);
 
             // Send as Poll (Interactive Buttons) or Text
@@ -509,7 +582,7 @@ async function runBlastJob(
                 storeSentMessage(sentMsg.key, sentMsg.message);
             }
 
-            await sock.sendPresenceUpdate('paused', jid);
+            await safePresenceUpdate('paused', jid);
 
             blastState.sent++;
             consecutiveCount++;
@@ -541,6 +614,7 @@ async function runBlastJob(
 
         } catch (err) {
             blastState.failed++;
+            console.error(`[BLAST ERROR] ${rawPhone} (${jid}):`, err?.output || err);
             addBlastLog('ERROR', `[${i + 1}/${recipients.length}] Gagal kirim ke ${name} (${rawPhone}): ${err.message}`);
             await delay(2000);
         }
