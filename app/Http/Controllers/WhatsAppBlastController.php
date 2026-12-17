@@ -95,8 +95,10 @@ class WhatsAppBlastController extends Controller
         $recipientsList = collect();
         $activeMitraPhones = [];
         $activeMitraUsernames = [];
+        $activeMitraNames = [];
         $inactiveMitraPhones = [];
         $inactiveMitraUsernames = [];
+        $inactiveMitraNames = [];
 
         foreach ($allMitra as $m) {
             $rawPhone = $m->getRawOriginal('phone') ?: ($m->user ? $m->user->phone : null);
@@ -106,6 +108,7 @@ class WhatsAppBlastController extends Controller
                 ? $normalizePhone($cleanPhone)
                 : '';
             $uname = strtolower(trim((string) $m->username));
+            $oname = strtolower(trim((string) $m->owner_name));
 
             if ($m->status !== 'aktif') {
                 if ($normPhone !== '') {
@@ -114,11 +117,17 @@ class WhatsAppBlastController extends Controller
                 if ($uname !== '') {
                     $inactiveMitraUsernames[$uname] = true;
                 }
+                if ($oname !== '') {
+                    $inactiveMitraNames[$oname] = true;
+                }
                 continue;
             }
 
             if ($uname !== '') {
                 $activeMitraUsernames[$uname] = true;
+            }
+            if ($oname !== '') {
+                $activeMitraNames[$oname] = true;
             }
 
             if ($normPhone !== '') {
@@ -160,8 +169,10 @@ class WhatsAppBlastController extends Controller
 
             $normPhone = $normalizePhone($cleanPhone);
             $uname = strtolower(trim((string) $u->username));
+            $fullName = strtolower(trim((string) $u->name));
             $isInactiveOnlyMitra = (isset($inactiveMitraPhones[$normPhone]) && !isset($activeMitraPhones[$normPhone]))
-                || ($uname !== '' && isset($inactiveMitraUsernames[$uname]) && !isset($activeMitraUsernames[$uname]));
+                || ($uname !== '' && isset($inactiveMitraUsernames[$uname]) && !isset($activeMitraUsernames[$uname]))
+                || ($u->role === 'user' && $fullName !== '' && isset($inactiveMitraNames[$fullName]) && !isset($activeMitraNames[$fullName]));
 
             if ($isInactiveOnlyMitra) {
                 continue;
