@@ -530,8 +530,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function canSaveRow(p) {
+        if (!p.dirty) return false;
         const hasValidInput = Boolean(p.investor_id) && (Number(p.lot) || 0) > 0 && (Number(p.amount_funded) || 0) > 0;
-        const isClearingSaved = Boolean(p.dirty) && (Number(p.capital_allocated) || 0) > 0;
+        const isClearingSaved = (Number(p.capital_allocated) || 0) > 0;
         return hasValidInput || isClearingSaved;
     }
 
@@ -543,15 +544,13 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!allowed) {
             saveBtn.className = 'btn btn-sm btn-outline-secondary opacity-50 px-3 rounded-pill btn-save-row';
             saveBtn.style.cssText = '';
-            saveBtn.title = 'Pilih investor & isi LOT dulu untuk menyimpan';
-        } else if (p.dirty) {
+            saveBtn.title = p.capital_allocated > 0 && !p.dirty
+                ? 'Sudah tersimpan di Database (ubah data untuk simpan ulang)'
+                : 'Pilih investor & isi LOT dulu untuk menyimpan';
+        } else {
             saveBtn.className = 'btn btn-sm text-white fw-bold px-3 rounded-pill btn-save-row';
             saveBtn.style.cssText = 'background:#d97706; border-color:#d97706;';
             saveBtn.title = 'Simpan Baris Ini ke Database (Belum Tersimpan)';
-        } else {
-            saveBtn.className = 'btn btn-sm btn-success text-white px-3 rounded-pill btn-save-row';
-            saveBtn.style.cssText = '';
-            saveBtn.title = 'Tersimpan di Database (Klik untuk simpan ulang)';
         }
         saveBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
     }
@@ -724,11 +723,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     const allowed = canSaveRow(p);
                     const saveBtnCls = !allowed
                         ? 'btn-outline-secondary opacity-50'
-                        : (p.dirty ? 'text-white fw-bold' : 'btn-success text-white');
-                    const saveBtnStyle = (allowed && p.dirty) ? 'style="background:#d97706; border-color:#d97706;"' : '';
+                        : 'text-white fw-bold';
+                    const saveBtnStyle = allowed ? 'style="background:#d97706; border-color:#d97706;"' : '';
                     const saveTitle = !allowed
-                        ? 'Pilih investor & isi LOT dulu untuk menyimpan'
-                        : (p.dirty ? 'Simpan Baris Ini ke Database (Belum Tersimpan)' : 'Tersimpan di Database (Klik untuk simpan ulang)');
+                        ? (p.capital_allocated > 0 && !p.dirty ? 'Sudah tersimpan di Database (ubah data untuk simpan ulang)' : 'Pilih investor & isi LOT dulu untuk menyimpan')
+                        : 'Simpan Baris Ini ke Database (Belum Tersimpan)';
                     actionHtml = `
                         <div class="d-inline-flex align-items-center gap-1">
                             <button type="button" class="btn btn-sm ${saveBtnCls} px-3 rounded-pill btn-save-row" ${saveBtnStyle} data-account-id="${p.account_id}" title="${saveTitle}" ${!allowed ? 'disabled' : ''}>
@@ -1081,14 +1080,16 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
-            const dirtyRows = placementsData.filter(p => p.dirty);
-            const rowsToSend = dirtyRows.length > 0 ? dirtyRows : placementsData.filter(p => canSaveRow(p));
+            const rowsToSend = placementsData.filter(p => p.dirty);
 
             if (rowsToSend.length === 0) {
+                const hasSaved = placementsData.some(p => Number(p.capital_allocated) > 0);
                 Swal.fire({
-                    icon: 'warning',
-                    title: 'Belum Ada Data Diisi',
-                    text: 'Pilih investor dan isi jumlah LOT minimal pada 1 akun mitra terlebih dahulu.',
+                    icon: hasSaved ? 'info' : 'warning',
+                    title: hasSaved ? 'Sudah Tersimpan Semua' : 'Belum Ada Data Diisi',
+                    text: hasSaved
+                        ? 'Seluruh data yang diisi sudah tersimpan di database.'
+                        : 'Pilih investor dan isi jumlah LOT minimal pada 1 akun mitra terlebih dahulu.',
                     background: '#05160c',
                     color: '#fff'
                 });

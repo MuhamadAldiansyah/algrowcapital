@@ -169,6 +169,13 @@ document.addEventListener('DOMContentLoaded', function() {
         remEl.textContent = `Rp ${fmtId(remaining)}`;
         remEl.classList.toggle('text-danger', remaining < 0);
         remEl.classList.toggle('text-emerald-400', remaining >= 0);
+
+        const saveBtn = tr.querySelector('.btn-save-row');
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.className = 'btn btn-sm btn-outline-success px-3 rounded-pill btn-save-row';
+            saveBtn.title = 'Simpan Baris Ini Saja (JSON)';
+        }
     });
 
     tbody.addEventListener('click', async e => {
@@ -201,9 +208,10 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menyimpan baris.');
 
-            btn.disabled = false;
+            btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-check"></i>';
-            btn.className = 'btn btn-sm btn-success text-white px-3 rounded-pill btn-save-row';
+            btn.className = 'btn btn-sm btn-outline-secondary opacity-50 px-3 rounded-pill btn-save-row';
+            btn.title = 'Sudah tersimpan (ubah LOT untuk simpan ulang)';
             if (typeof Swal !== 'undefined') {
                 Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `${p.owner_name} tersimpan!`, showConfirmButton: false, timer: 1600, background: '#05160c', color: '#fff' });
             }

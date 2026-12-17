@@ -180,9 +180,10 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menyimpan baris.');
 
-            btn.disabled = false;
+            btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-check"></i>';
-            btn.className = 'btn btn-sm btn-success text-white px-3 rounded-pill btn-save-row';
+            btn.className = 'btn btn-sm btn-outline-secondary opacity-50 px-3 rounded-pill btn-save-row';
+            btn.title = 'Sudah tersimpan (ubah harga jual untuk simpan ulang)';
             Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `${p.owner_name} tersimpan!`, showConfirmButton: false, timer: 1600, background: '#05160c', color: '#fff' });
         } catch (err) {
             btn.disabled = false;
